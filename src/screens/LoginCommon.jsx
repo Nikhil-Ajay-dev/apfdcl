@@ -36,6 +36,7 @@ import {
 import React, { useEffect, useRef, useState } from "react";
 import { ErrorMessage, useFormik } from "formik";
 import * as Yup from "yup";
+import apfdcllogo from "../../assets/apfdcllogo.png";
 
 const { width } = Dimensions.get("window");
 
@@ -56,7 +57,7 @@ const THEME = {
 // ─────────────────────────────────────────────────────────────
 // DIRECT APFDCL LOGIN (no role selection)
 // ─────────────────────────────────────────────────────────────
-const LoginCommon = ({ navigation }) => {
+const LoginCommon = ({ navigation, onLoginSuccess }) => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [deptCaptcha, setDeptCaptcha] = useState("");
@@ -207,7 +208,11 @@ const LoginCommon = ({ navigation }) => {
           );
         }
 
-        navigation.navigate("Home");
+        if (onLoginSuccess) {
+          onLoginSuccess();
+        } else {
+          navigation.navigate("Home");
+        }
       } else {
         showErrorToast("Please enter valid credentials");
       }
@@ -227,7 +232,7 @@ const LoginCommon = ({ navigation }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="light-content" backgroundColor={THEME.primary} />
+      <StatusBar barStyle="dark-content" backgroundColor="#fffef0" />
 
       <KeyboardAvoidingView
         style={styles.flexOne}
@@ -241,38 +246,13 @@ const LoginCommon = ({ navigation }) => {
           keyboardShouldPersistTaps="handled"
           bounces={false}
         >
-          {/* 🌿 FOREST BACKGROUND */}
-          <Image
-            source={{
-              uri: "https://images.unsplash.com/photo-1448375240586-882707db888b?w=1200&q=80",
-            }}
-            style={styles.backgroundImage}
-            resizeMode="cover"
-          />
-          <View style={styles.apfdclOverlay} />
-
-          {/* Decorative mint/leaf shapes */}
-          <View style={styles.topDecorationOne} />
-          <View style={styles.topDecorationTwo} />
-          <View style={styles.bottomDecoration} />
-          <View style={styles.bottomDecorationTwo} />
-
-          {/* LOGIN CARD */}
+          {/* APFDCL sign-in */}
           <View style={styles.card}>
-            {/* Header Section */}
             <View style={styles.headerSection}>
-              <View style={styles.logoWrapper}>
-                <View style={styles.logoOuterRing}>
-                  <View style={styles.logoCircle}>
-                    <Ionicons name="leaf-outline" size={36} color="#fff" />
-                  </View>
-                </View>
-              </View>
-              <Text style={styles.deptName}>APFDCL</Text>
-              <Text style={styles.title}>Welcome Back</Text>
+              <Image source={apfdcllogo} style={styles.loginLogo} resizeMode="contain" />
+              <Text style={styles.title}>Login</Text>
               <Text style={styles.subtitle}>
-                Andhra Pradesh Forest Development{"\n"} Corporation Limited{"\n"}
-                <Text style={styles.subtitleEn}>Sign in to continue</Text>
+                Sign in with your username and password
               </Text>
             </View>
 
@@ -294,7 +274,7 @@ const LoginCommon = ({ navigation }) => {
                     style={styles.leftIcon}
                   />
                   <TextInput
-                    placeholder="User ID "
+                    placeholder="Username"
                     placeholderTextColor="#9ca3af"
                     style={styles.input}
                     value={username}
@@ -376,7 +356,8 @@ const LoginCommon = ({ navigation }) => {
                         setDeptCaptcha(text);
                         if (errors.deptCaptcha) setErrors({ ...errors, deptCaptcha: "" });
                       }}
-                      keyboardType="number-pad"
+                      autoCapitalize="characters"
+                      autoCorrect={false}
                       maxLength={6}
                     />
                   </View>
@@ -432,9 +413,7 @@ const LoginCommon = ({ navigation }) => {
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.footerNote}>
-              © APFDCL · Government of Andhra Pradesh
-            </Text>
+            <Text style={styles.footerNote}>Government of Andhra Pradesh</Text>
           </View>
 
           <View style={styles.bottomSpacing} />
@@ -447,619 +426,7 @@ const LoginCommon = ({ navigation }) => {
 // ─────────────────────────────────────────────────────────────
 // REGISTRATION FORM (Unchanged)
 // ─────────────────────────────────────────────────────────────
-const CommonRegistrationForm = ({ navigation, type = "worker" }) => {
-  const isWorker = type === "DLC Worker";
-  const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpTimer, setOtpTimer] = useState(0);
-  const [showOtpModal, setShowOtpModal] = useState(false);
-  const [otpLoading, setOtpLoading] = useState(false);
-  const [showErrors, setShowErrors] = useState(false);
 
-  const otpInputs = useRef([]);
-  const dispatch = useDispatch();
-
-  const validationSchema = Yup.object().shape({
-    fullName: Yup.string().required("Full name is required"),
-    email: Yup.string().email("Invalid email").required("Email is required"),
-    mobileNumber: Yup.string()
-      .matches(/^[0-9]{10}$/, "10 digits required")
-      .required("Mobile number is required"),
-    password: Yup.string()
-      .min(6, "Min 6 characters")
-      .required("Password is required"),
-    confirmPassword: Yup.string()
-      .oneOf([Yup.ref("password")], "Passwords must match")
-      .required("Confirm password is required"),
-    otp: Yup.string().matches(/^[0-9]{6}$/, "6 digits required"),
-    agreeTerms: Yup.boolean().oneOf([true], "Required").required("Required"),
-  });
-
-  const formik = useFormik({
-    initialValues: {
-      fullName: "",
-      email: "",
-      mobileNumber: "",
-      password: "",
-      confirmPassword: "",
-      otp: "",
-      userType: type,
-      agreeTerms: false,
-      registrationId: "",
-    },
-    validationSchema,
-    onSubmit: handleSubmit,
-  });
-
-  async function handleSubmit(values, { setSubmitting, resetForm }) {
-    setLoading(true);
-    try {
-      if (!values.otp || values.otp.length !== 6) {
-        showErrorToast("Please enter valid 6-digit OTP");
-        return;
-      }
-
-      const payload = {
-        ...values,
-        registrationId: `DL-${new Date().getFullYear()}-${Math.floor(
-          Math.random() * 1000,
-        )}`,
-      };
-
-      const res = await commonAPICall(EMPLOYEEREG, payload, "post", dispatch);
-
-      if (res?.status === 200 || res?.status === 201) {
-        setShowOtpModal(false);
-        navigation.goBack();
-        resetForm();
-      } else {
-        throw new Error(res?.message || "Registration failed");
-      }
-    } catch (error) {
-      showErrorToast(error?.response?.message || "Registration failed");
-    } finally {
-      setLoading(false);
-      setSubmitting(false);
-    }
-  }
-
-  const handlePhoneChange = (text) => {
-    const cleaned = text.replace(/[^0-9]/g, "");
-    formik.setFieldValue("mobileNumber", cleaned);
-  };
-
-  const handleOtpChange = (text, index) => {
-    const currentOtp = formik.values.otp;
-    let newOtp = currentOtp.split("");
-    while (newOtp.length < 6) newOtp.push("");
-
-    if (text.length > 1) text = text.charAt(text.length - 1);
-    if (text && !/^\d+$/.test(text)) return;
-
-    newOtp[index] = text;
-    formik.setFieldValue("otp", newOtp.join(""));
-
-    if (text && index < 5) {
-      otpInputs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleOtpKeyPress = (e, index) => {
-    const currentOtp = formik.values.otp;
-    const otpArray = currentOtp.split("");
-    if (e.nativeEvent.key === "Backspace" && !otpArray[index] && index > 0) {
-      otpInputs.current[index - 1]?.focus();
-    }
-  };
-
-  const handleOtpPaste = (text) => {
-    const digits = text.replace(/\D/g, "").substring(0, 6);
-    formik.setFieldValue("otp", digits);
-  };
-
-  const handleSendOtp = async () => {
-    setShowErrors(true);
-    const errors = await formik.validateForm();
-
-    const hasErrors =
-      errors.fullName ||
-      errors.email ||
-      errors.mobileNumber ||
-      errors.password ||
-      errors.confirmPassword ||
-      errors.agreeTerms;
-
-    if (!hasErrors && formik.values.agreeTerms) {
-      try {
-        setOtpLoading(true);
-        const mobileNumber = formik.values.mobileNumber;
-        const url = `${EMPLOYEEREGOTP}${mobileNumber}&userType=${type.toUpperCase()}`;
-        const getotp = await commonAPICall(url, {}, "post", dispatch);
-
-        if (getotp?.status === 200 || getotp?.status === 201) {
-          setOtpSent(true);
-          setOtpTimer(60);
-          setShowOtpModal(true);
-
-          const timer = setInterval(() => {
-            setOtpTimer((prev) => {
-              if (prev <= 1) {
-                clearInterval(timer);
-                return 0;
-              }
-              return prev - 1;
-            });
-          }, 1000);
-        } else {
-          throw new Error(getotp?.message || "Failed to send OTP");
-        }
-      } catch (error) {
-        showErrorToast(error?.message || "Failed to send OTP");
-      } finally {
-        setOtpLoading(false);
-      }
-    }
-  };
-
-  const handleCloseModal = () => {
-    setShowOtpModal(false);
-    formik.setFieldValue("otp", "");
-    setOtpTimer(0);
-  };
-
-  const handleResendOtp = async () => {
-    if (otpTimer > 0) return;
-
-    try {
-      setOtpLoading(true);
-      const mobileNumber = formik.values.mobileNumber;
-      const url = `${EMPLOYEEREGOTP}${mobileNumber}&userType=${type.toUpperCase()}`;
-      const getotp = await commonAPICall(url, {}, "post", dispatch);
-
-      if (getotp?.status === 200 || getotp?.status === 201) {
-        setOtpTimer(60);
-        const timer = setInterval(() => {
-          setOtpTimer((prev) => {
-            if (prev <= 1) {
-              clearInterval(timer);
-              return 0;
-            }
-            return prev - 1;
-          });
-        }, 1000);
-      }
-    } catch (error) {
-      showErrorToast(error?.message || "Failed to resend OTP");
-    } finally {
-      setOtpLoading(false);
-    }
-  };
-
-  return (
-    <View style={styles.screen}>
-      <StatusBar barStyle="light-content" backgroundColor={THEME.primary} />
-
-      <KeyboardAvoidingView
-        style={styles.flexOne}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 20}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContainer}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Image
-            source={{
-              uri: "https://labour.dev.nidhi.apcfss.in/files/labourdept/secondslide.jpeg",
-            }}
-            style={styles.backgroundImage}
-          />
-
-          <View style={styles.overlay} />
-          <View style={styles.topDecorationOne} />
-          <View style={styles.topDecorationTwo} />
-          <View style={styles.bottomDecoration} />
-          <View style={styles.bottomDecorationTwo} />
-
-          <View style={styles.card}>
-            <View style={styles.cardGlow} />
-
-            <TouchableOpacity
-              style={styles.backBtn}
-              onPress={() => navigation.goBack()}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="arrow-back" size={20} color={THEME.primary} />
-              <Text style={styles.backBtnText}>వెనక్కి</Text>
-            </TouchableOpacity>
-
-            <View style={styles.logoWrapper}>
-              <View style={styles.logoOuterRing}>
-                <View style={styles.logoCircle}>
-                  <Ionicons
-                    name={isWorker ? "person-outline" : "business-outline"}
-                    size={34}
-                    color="#fff"
-                  />
-                </View>
-              </View>
-            </View>
-
-            <Text style={styles.deptName}>కార్మిక శాఖ</Text>
-            <Text style={styles.title}>
-              {isWorker ? "కార్మికుడి నమోదు" : "యజమాని నమోదు"}
-            </Text>
-            <Text style={styles.subtitle}>
-              ఖాతాను సృష్టించడానికి వివరాలను నమోదు చేయండి
-            </Text>
-
-            {/* Full Name */}
-            <View style={styles.fieldBlock}>
-              <View
-                style={[
-                  styles.inputWrapper,
-                  showErrors &&
-                    formik.errors.fullName &&
-                    styles.inputWrapperError,
-                ]}
-              >
-                <Ionicons
-                  name="person-outline"
-                  size={20}
-                  color="#5f6f94"
-                  style={styles.leftIcon}
-                />
-                <TextInput
-                  placeholder={
-                    isWorker
-                      ? "కార్మికుడి పూర్తి పేరు నమోదు చేయండి"
-                      : "యజమాని పూర్తి పేరు నమోదు చేయండి"
-                  }
-                  placeholderTextColor="#94a3b8"
-                  style={styles.input}
-                  value={formik.values.fullName}
-                  onChangeText={(text) =>
-                    formik.setFieldValue("fullName", text)
-                  }
-                />
-              </View>
-              {showErrors && formik.errors.fullName && (
-                <Text style={styles.errorText}>{formik.errors.fullName}</Text>
-              )}
-            </View>
-
-            {/* Email */}
-            <View style={styles.fieldBlock}>
-              <View
-                style={[
-                  styles.inputWrapper,
-                  showErrors && formik.errors.email && styles.inputWrapperError,
-                ]}
-              >
-                <Ionicons
-                  name="mail-outline"
-                  size={20}
-                  color="#5f6f94"
-                  style={styles.leftIcon}
-                />
-                <TextInput
-                  placeholder={
-                    isWorker
-                      ? "కార్మికుడి ఇమెయిల్ నమోదు చేయండి"
-                      : "యజమాని ఇమెయిల్ నమోదు చేయండి"
-                  }
-                  placeholderTextColor="#94a3b8"
-                  style={styles.input}
-                  value={formik.values.email}
-                  onChangeText={formik.handleChange("email")}
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                />
-              </View>
-              {showErrors && formik.errors.email && (
-                <Text style={styles.errorText}>{formik.errors.email}</Text>
-              )}
-            </View>
-
-            {/* Phone */}
-            <View style={styles.fieldBlock}>
-              <View
-                style={[
-                  styles.inputWrapper,
-                  showErrors &&
-                    formik.errors.mobileNumber &&
-                    styles.inputWrapperError,
-                ]}
-              >
-                <Ionicons
-                  name="call-outline"
-                  size={20}
-                  color="#5f6f94"
-                  style={styles.leftIcon}
-                />
-                <TextInput
-                  placeholder={
-                    isWorker
-                      ? "కార్మికుడి మొబైల్ నంబర్ నమోదు చేయండి"
-                      : "యజమాని మొబైల్ నంబర్ నమోదు చేయండి"
-                  }
-                  placeholderTextColor="#94a3b8"
-                  style={styles.input}
-                  value={formik.values.mobileNumber}
-                  onChangeText={handlePhoneChange}
-                  keyboardType="number-pad"
-                  maxLength={10}
-                />
-              </View>
-              {showErrors && formik.errors.mobileNumber && (
-                <Text style={styles.errorText}>
-                  {formik.errors.mobileNumber}
-                </Text>
-              )}
-            </View>
-
-            {/* Password */}
-            <View style={styles.fieldBlock}>
-              <View
-                style={[
-                  styles.inputWrapper,
-                  showErrors &&
-                    formik.errors.password &&
-                    styles.inputWrapperError,
-                ]}
-              >
-                <Ionicons
-                  name="lock-closed-outline"
-                  size={20}
-                  color="#5f6f94"
-                  style={styles.leftIcon}
-                />
-                <TextInput
-                  placeholder="పాస్‌వర్డ్ నమోదు చేయండి"
-                  placeholderTextColor="#94a3b8"
-                  style={styles.input}
-                  value={formik.values.password}
-                  onChangeText={formik.handleChange("password")}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-                <TouchableOpacity
-                  onPress={() => setShowPassword(!showPassword)}
-                  style={styles.eyeButton}
-                >
-                  <Ionicons
-                    name={showPassword ? "eye-outline" : "eye-off-outline"}
-                    size={22}
-                    color={THEME.primary}
-                  />
-                </TouchableOpacity>
-              </View>
-              {showErrors && formik.errors.password && (
-                <Text style={styles.errorText}>{formik.errors.password}</Text>
-              )}
-            </View>
-
-            {/* Confirm Password */}
-            <View style={styles.fieldBlock}>
-              <View
-                style={[
-                  styles.inputWrapper,
-                  showErrors &&
-                    formik.errors.confirmPassword &&
-                    styles.inputWrapperError,
-                ]}
-              >
-                <Ionicons
-                  name="lock-closed-outline"
-                  size={20}
-                  color="#5f6f94"
-                  style={styles.leftIcon}
-                />
-                <TextInput
-                  placeholder="పాస్‌వర్డ్ నిర్ధారించండి"
-                  placeholderTextColor="#94a3b8"
-                  style={styles.input}
-                  value={formik.values.confirmPassword}
-                  onChangeText={formik.handleChange("confirmPassword")}
-                  secureTextEntry={!showConfirmPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-                <TouchableOpacity
-                  onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-                  style={styles.eyeButton}
-                >
-                  <Ionicons
-                    name={
-                      showConfirmPassword ? "eye-outline" : "eye-off-outline"
-                    }
-                    size={22}
-                    color={THEME.primary}
-                  />
-                </TouchableOpacity>
-              </View>
-              {showErrors && formik.errors.confirmPassword && (
-                <Text style={styles.errorText}>
-                  {formik.errors.confirmPassword}
-                </Text>
-              )}
-            </View>
-
-            {/* Terms */}
-            <View style={styles.termsContainer}>
-              <TouchableOpacity
-                style={styles.checkboxWrapper}
-                onPress={() =>
-                  formik.setFieldValue("agreeTerms", !formik.values.agreeTerms)
-                }
-                activeOpacity={0.8}
-              >
-                <View
-                  style={[
-                    styles.checkbox,
-                    formik.values.agreeTerms && styles.checkboxChecked,
-                  ]}
-                >
-                  {formik.values.agreeTerms && (
-                    <Ionicons name="checkmark" size={16} color="#fff" />
-                  )}
-                </View>
-                <Text style={styles.termsText}>
-                  నేను అంగీకరిస్తున్నాను{" "}
-                  <Text
-                    style={styles.termsLink}
-                    onPress={() => navigation.navigate("TermsAndConditions")}
-                  >
-                    నిబంధనలు మరియు షరతులు
-                  </Text>{" "}
-                  <Text>మరియు </Text>
-                  <Text
-                    style={styles.termsLink}
-                    onPress={() => navigation.navigate("PrivacyPolicy")}
-                  >
-                    గోప్యతా విధానం
-                  </Text>
-                </Text>
-              </TouchableOpacity>
-              {showErrors && formik.errors.agreeTerms && (
-                <Text style={styles.errorText}>{formik.errors.agreeTerms}</Text>
-              )}
-            </View>
-
-            {/* OTP */}
-            <TouchableOpacity
-              style={[
-                styles.sendOtpButton,
-                otpLoading && styles.sendOtpButtonDisabled,
-              ]}
-              onPress={handleSendOtp}
-              disabled={otpLoading}
-              activeOpacity={0.85}
-            >
-              {otpLoading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.sendOtpText}>OTP పంపండి</Text>
-              )}
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.bottomSpacing} />
-        </ScrollView>
-      </KeyboardAvoidingView>
-
-      {/* OTP Modal */}
-      <Modal
-        visible={showOtpModal}
-        transparent={true}
-        animationType="slide"
-        onRequestClose={handleCloseModal}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <View style={styles.modalHeaderContent}>
-                <Ionicons name="lock-closed" size={24} color={THEME.primary} />
-                <Text style={styles.modalTitle}>Verify OTP / OTP</Text>
-              </View>
-              <TouchableOpacity
-                onPress={handleCloseModal}
-                style={styles.modalCloseButton}
-              >
-                <Ionicons name="close" size={24} color="#94a3b8" />
-              </TouchableOpacity>
-            </View>
-
-            <Text style={styles.modalSubtitle}>
-              Enter the 6-digit code sent to {formik.values.mobileNumber} /{" "}
-              {formik.values.mobileNumber}కి పంపిన 6-అంకెల కోడ్ నమోదు చేయండి
-            </Text>
-
-            <View style={styles.modalOtpContainer}>
-              <View style={styles.otpInputsContainer}>
-                {Array(6)
-                  .fill(0)
-                  .map((_, index) => {
-                    const otpValue = formik.values.otp[index] || "";
-                    return (
-                      <TextInput
-                        key={index}
-                        ref={(ref) => (otpInputs.current[index] = ref)}
-                        style={styles.otpInput}
-                        value={otpValue}
-                        onChangeText={(text) => handleOtpChange(text, index)}
-                        onKeyPress={(e) => handleOtpKeyPress(e, index)}
-                        onPaste={(e) => handleOtpPaste(e.nativeEvent.text)}
-                        keyboardType="number-pad"
-                        maxLength={1}
-                        autoFocus={index === 0}
-                        editable={!loading}
-                      />
-                    );
-                  })}
-              </View>
-
-              <View style={styles.resendOtpContainer}>
-                <Text style={styles.resendOtpText}>Didn't receive OTP? </Text>
-                <TouchableOpacity
-                  onPress={handleResendOtp}
-                  disabled={otpTimer > 0 || otpLoading}
-                >
-                  <Text
-                    style={[
-                      styles.resendOtpLink,
-                      otpTimer > 0 && styles.resendOtpDisabled,
-                    ]}
-                  >
-                    Resend {otpTimer > 0 ? `(${otpTimer}s)` : ""}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <TouchableOpacity
-              style={[
-                styles.modalSubmitButton,
-                loading ? styles.submitButtonDisabled : null,
-              ]}
-              onPress={formik.handleSubmit}
-              disabled={loading}
-              activeOpacity={0.85}
-            >
-              {loading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <>
-                  <Text style={styles.submitButtonText}>
-                    Verify & Register
-                  </Text>
-                  <Ionicons
-                    name="checkmark-circle-outline"
-                    size={20}
-                    color="#fff"
-                    style={{ marginLeft: 8 }}
-                  />
-                </>
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-    </View>
-  );
-};
-
-export const RegisterWorker = ({ navigation }) => {
-  return <CommonRegistrationForm navigation={navigation} type="DLC Worker" />;
-};
-
-export const RegisterEmployer = ({ navigation }) => {
-  return <CommonRegistrationForm navigation={navigation} type="DLC Employer" />;
-};
 
 export default LoginCommon;
 
@@ -1069,18 +436,15 @@ export default LoginCommon;
 const styles = StyleSheet.create({
   flexOne: { flex: 1 },
 
-  screen: {
-    flex: 1,
-    backgroundColor: THEME.primary,
-  },
+  screen: { flex: 1, backgroundColor: "#fffef0" },
 
   submitButtonText: { color: "white" },
 
   scrollContainer: {
     flexGrow: 1,
     justifyContent: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 40,
+    paddingHorizontal: 24,
+    paddingVertical: 28,
     position: "relative",
     overflow: "hidden",
   },
@@ -1177,16 +541,11 @@ const styles = StyleSheet.create({
 
   // 🌿 Card
   card: {
-    backgroundColor: "rgba(255, 255, 255, 0.98)",
-    borderRadius: 32,
-    paddingHorizontal: 24,
-    paddingTop: 40,
-    paddingBottom: 24,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 20 },
-    shadowOpacity: 0.25,
-    shadowRadius: 30,
-    elevation: 15,
+    backgroundColor: "#fffef0",
+    borderRadius: 22,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 20,
     width: "100%",
     maxWidth: 450,
     alignSelf: "center",
@@ -1205,8 +564,10 @@ const styles = StyleSheet.create({
 
   headerSection: {
     alignItems: "center",
-    marginBottom: 30,
+    marginBottom: 24,
   },
+
+  loginLogo: { width: "82%", height: 150, marginBottom: 18 },
 
   logoWrapper: { alignItems: "center", marginBottom: 10 },
 
@@ -1243,18 +604,20 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: "800",
-    textAlign: "center",
-    color: THEME.textDark,
+    textAlign: "left",
+    alignSelf: "stretch",
+    color: "#111827",
     marginBottom: 8,
     letterSpacing: 0.3,
   },
 
   subtitle: {
-    fontSize: 14,
-    color: THEME.textLight,
-    textAlign: "center",
+    fontSize: 15,
+    color: "#374151",
+    textAlign: "left",
+    alignSelf: "stretch",
     lineHeight: 22,
     fontWeight: "500",
     marginBottom: 10,
@@ -1272,21 +635,21 @@ const styles = StyleSheet.create({
   fieldBlock: { marginBottom: 18 },
 
   inputWrapper: {
-    height: 58,
-    backgroundColor: THEME.background,
-    borderRadius: 16,
-    paddingHorizontal: 16,
+    height: 54,
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: "#e5e7eb",
+    borderColor: "#d1d5db",
     flexDirection: "row",
     alignItems: "center",
   },
 
   captchaInputWrapper: {
     flex: 1.2,
-    height: 58,
-    backgroundColor: THEME.background,
-    borderRadius: 16,
+    height: 54,
+    backgroundColor: "#fff",
+    borderRadius: 8,
     paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: "#e5e7eb",
@@ -1318,8 +681,8 @@ const styles = StyleSheet.create({
 
   captchaBox: {
     flex: 1.2,
-    height: 58,
-    borderRadius: 16,
+    height: 54,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: "#e5e7eb",
     backgroundColor: "#fff",
@@ -1338,10 +701,10 @@ const styles = StyleSheet.create({
   },
 
   refreshBtn: {
-    width: 50,
-    height: 58,
-    borderRadius: 16,
-    backgroundColor: THEME.accentLight,
+    width: 46,
+    height: 54,
+    borderRadius: 8,
+    backgroundColor: "#e8f5e9",
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
@@ -1350,18 +713,18 @@ const styles = StyleSheet.create({
 
   loginButton: {
     width: "100%",
-    height: 58,
-    backgroundColor: THEME.primary,
-    borderRadius: 16,
+    height: 54,
+    backgroundColor: "#008b19",
+    borderRadius: 28,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 10,
+    marginTop: 8,
     flexDirection: "row",
-    shadowColor: THEME.primary,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 8,
+    shadowColor: "#006b15",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
   },
 
   loginButtonDisabled: { opacity: 0.7 },

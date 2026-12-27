@@ -198,6 +198,22 @@ export const TicketBookingDetails = "api/user/spotbookingdetails"
 export const TicketBookingEntryDetails = "api/user/ticketbookingdetails"
 export const REPRINT = "api/user/ticketPrintDetails?"
 
+export const AVIALBILETICKETS = "api/open/sunkaramitta/slots/list?";
+export const SENDOTP = "api/open/sunkaramitta/booking/send-otp";
+export const SUNKARAMETTAVERIFYOTP = "api/open/sunkaramitta/booking/verify-otp";
+export const CREATESUNKARAMETTABOOKING = "api/open/sunkaramitta/booking/create";
+export const SUNKARAMETTAPAYMENT = "api/open/sunkaramitta/booking/payment";
+export const SUNKARAMETTA_PAYMENT_CALLBACK_URL =
+  "https://swapi.dev.nidhi.apcfss.in/apfdcl/api/open/sunkaramitta/booking/payment/callback";
+export const SUCCESSFULPAYMENT = "api/user/sunkaramitta/reports/successful-payments?";
+export const BOOKINGIDS = "api/open/sunkaramitta/reports/booking-numbers";
+export const FORTNIGHTDIARYDRILLREPORT = "api/user/v1/fortnightDiaryDetailsReport";
+export const VERIFYQR = "api/user/sunkaramitta/ticket/verify";
+export const FEEDBACKFORM = "api/open/createPublicFeedback";
+export const PUBLICFEEDBACKREPORT = "api/user/publicFeedbackReport";
+export const SUNKARAMETTATICKETDETAILS =
+  "api/user/sunkaramitta/booking/full-details?bookingNumber=";
+
 
 
 

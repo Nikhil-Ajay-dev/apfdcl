@@ -1,0 +1,14 @@
+diff --git a/node_modules/react-native-bluetooth-classic/android/build.gradle b/node_modules/react-native-bluetooth-classic/android/build.gradle
+--- a/node_modules/react-native-bluetooth-classic/android/build.gradle
++++ b/node_modules/react-native-bluetooth-classic/android/build.gradle
+@@ -25,6 +25,10 @@
+     
+     compileSdkVersion getExtOrDefault('compileSdkVersion', 34)
+     buildToolsVersion getExtOrDefault('buildToolsVersion', "34.0.0")
++
++    buildFeatures {
++        buildConfig true
++    }
+ 
+     defaultConfig {
+         minSdkVersion getExtOrDefault('minSdkVersion', 16)

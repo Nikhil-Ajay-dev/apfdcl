@@ -1,15 +1,9 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  AppState,
   Dimensions,
   Image,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -28,11 +22,8 @@ import {
 } from "../actions";
 
 import {
-  LOGOUT_ALL_END_POINT,
-  LOGOUT_ALL_EXCEPT_THIS_END_POINT,
   LOGOUT_END_POINT,
   SERVICE_AUTH_END_POINT,
-  commonAPICall,
   myAxios,
 } from "../utils/utils";
 
@@ -41,13 +32,10 @@ import UserMessage from "./UserMessage";
 
 import Icon from "react-native-vector-icons/Feather";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-
-// import labour_logo from "../../assets/labour_log.png";
+// import apfdcllogo from "../assets/apfdcllogo.png";
 
 const { width } = Dimensions.get("window");
-
 const CARD_WIDTH = (width - 52) / 4;
-
 const FALLBACK_PROFILE =
   "https://cdn-icons-png.flaticon.com/512/149/149071.png";
 
@@ -58,7 +46,6 @@ const SiteLayout = ({
   showProfile = true,
 }) => {
   const dispatch = useDispatch();
-
   const state = useSelector((s) => s.LoginReducer);
 
   const {
@@ -77,20 +64,20 @@ const SiteLayout = ({
     uuid,
   } = state;
 
+  const displayName = username;
+
   const [selectedParent, setSelectedParent] = useState(null);
   const [selectedChild, setSelectedChild] = useState(null);
   const [profileMenuVisible, setProfileMenuVisible] = useState(false);
   const [logoutVisible, setLogoutVisible] = useState(false);
+  const [servicesVisible, setServicesVisible] = useState(false);
 
   const [activeUsersCount, setActiveUsersCount] = useState(
-    Number(activeUsers || 0),
+    Number(activeUsers || 0)
   );
-
   const [remainingTime, setRemainingTime] = useState(0);
-
   const [randomTrigger, setRandomTrigger] = useState(Math.random());
 
-  const profileButtonRef = useRef(null);
   const intervalRef = useRef(null);
 
   const profileSource = useMemo(() => {
@@ -115,14 +102,12 @@ const SiteLayout = ({
   const serviceAuthentication = useCallback(async () => {
     try {
       const response = await myAxios.get(SERVICE_AUTH_END_POINT);
-
       if (response.status === 200) {
         const usersCount = parseInt(
           response?.data?.activeusers?.count || 0,
-          10,
+          10
         );
-
-        let remainingSeconds = parseInt(response.data.remainingSeconds);
+        const remainingSeconds = parseInt(response.data.remainingSeconds);
 
         setActiveUsersCount(usersCount);
         setRemainingTime(remainingSeconds);
@@ -137,15 +122,11 @@ const SiteLayout = ({
       if (response.status === 200) {
         const activeCount = parseInt(
           response?.data?.activeusers?.count || 0,
-          10,
+          10
         );
         setActiveUsersCount(activeCount);
       }
     } catch (error) {
-      const message =
-        error?.response?.data?.message ||
-        error?.message ||
-        "Something went wrong";
       navigation?.reset?.({
         index: 0,
         routes: [{ name: "Login" }],
@@ -154,18 +135,13 @@ const SiteLayout = ({
   }, [navigation]);
 
   useEffect(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-    }
-
+    if (intervalRef.current) clearInterval(intervalRef.current);
     intervalRef.current = setInterval(() => {
       concurrentLoginDetection();
     }, 10000);
 
     return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
+      if (intervalRef.current) clearInterval(intervalRef.current);
     };
   }, [concurrentLoginDetection]);
 
@@ -178,10 +154,8 @@ const SiteLayout = ({
       await myAxios.get(
         `${LOGOUT_END_POINT}?uuid=${uuid}&roleName=${roleName}&type=USER`,
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
+          headers: { Authorization: `Bearer ${token}` },
+        }
       );
 
       dispatch(logOut());
@@ -208,7 +182,6 @@ const SiteLayout = ({
       "Change Password": "lock",
       "Profile Update": "edit",
     };
-
     return iconMap[menuName] || "grid";
   };
 
@@ -226,34 +199,26 @@ const SiteLayout = ({
   ];
 
   const handleParentPress = (parent) => {
-    console.log("Parent pressed:", parent);
     const hasChildren = parent.childs && parent.childs.length > 0;
-
     if (hasChildren) {
       setSelectedParent(parent);
       setSelectedChild(null);
-    } else {
-      if (parent.targeturl) {
-        if (parent.targeturl.startsWith("https")) {
-          navigation.navigate("WebViewScreen", {
-            url: parent.targeturl,
-          });
-        } else {
-          console.log("Parent pressedsdfdfdfddfdkofcjdslkdld:", parent);
-          navigation.navigate(parent.targeturl);
-        }
+    } else if (parent.targeturl) {
+      setServicesVisible(false);
+      if (parent.targeturl.startsWith("https")) {
+        navigation.navigate("WebViewScreen", { url: parent.targeturl });
+      } else {
+        navigation.navigate(parent.targeturl);
       }
     }
   };
 
   const handleChildPress = (child) => {
     setSelectedChild(child);
-
     if (child?.targeturl_c) {
+      setServicesVisible(false);
       if (child.targeturl_c.startsWith("https")) {
-        navigation.navigate("WebViewScreen", {
-          url: child.targeturl_c,
-        });
+        navigation.navigate("WebViewScreen", { url: child.targeturl_c });
       } else {
         navigation.navigate(child.targeturl_c);
       }
@@ -274,7 +239,36 @@ const SiteLayout = ({
     setLogoutVisible(true);
   };
 
-  // Determine current selection path and back button behavior
+  const handleBottomTabPress = (tabId) => {
+    if (tabId === "Menu") {
+      setServicesVisible(true);
+      return;
+    }
+    if (tabId === "Home") {
+      setServicesVisible(false);
+      setSelectedParent(null);
+      setSelectedChild(null);
+      navigation?.navigate?.("Home");
+      return;
+    }
+    if (tabId === "MyBookings") {
+      setServicesVisible(false);
+      navigation?.navigate?.("MyBookings");
+      return;
+    }
+    if (tabId === "Profile") {
+      setProfileMenuVisible((v) => !v);
+      return;
+    }
+  };
+
+  const BOTTOM_TABS = [
+    { id: "Home", label: "Home", icon: "home-outline" },
+    { id: "MyBookings", label: "My Bookings", icon: "ticket-outline" },
+    { id: "Profile", label: "Profile", icon: "person-outline" },
+    { id: "Menu", label: "Menu", icon: "menu-outline" },
+  ];
+
   const isChildSelected = !!selectedChild;
   const isParentSelected = !!selectedParent && !selectedChild;
 
@@ -284,67 +278,49 @@ const SiteLayout = ({
     return "";
   };
 
-  const getCurrentSelectionName = () => {
-    if (isChildSelected) return selectedChild?.menuitemname_c;
-    if (isParentSelected) return selectedParent?.menuitemname;
-    return "";
-  };
-
-  const getCurrentSelectionType = () => {
-    if (isChildSelected) return "Service";
-    if (isParentSelected) return "Category";
-    return "";
-  };
-
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar backgroundColor="#0F172A" barStyle="light-content" />
+      <StatusBar backgroundColor="#eaf4ff" barStyle="dark-content" />
 
       <View style={styles.container}>
-        {/* HEADER */}
-        <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            {/* <Image
-              source={labour_logo}
-              style={styles.logo}
-              resizeMode="contain"
-            /> */}
+        {/* ================= TOP PROFILE HEADER ================= */}
+        <View style={styles.topHeader}>
+          {/* <Image
+            source={apfdcllogo}
+            style={styles.topLogo}
+            resizeMode="contain"
+          /> */}
 
-            <View>
-              <Text style={styles.headerTitle}>Digital Labour Chowk</Text>
-
-              <Text style={styles.headerSubTitle}>
-                Labour Dept, Govt. of A.P
-              </Text>
-            </View>
+          <View style={styles.topHeaderCopy}>
+            <Text style={styles.hiText}>Hi {displayName}</Text>
+            <Text style={styles.welcomeTitle}>Welcome to APFDCL</Text>
+            <Text style={styles.welcomeSubtitle}>
+             Andhra Pradesh Development Corporation Limited
+            </Text>
           </View>
 
-          <View style={styles.headerRight}>
-            <SessionTime
-              remainingTime={remainingTime}
-              randomTrigger={randomTrigger}
-              navigation={navigation}
-            />
+          <View style={styles.topActions}>
+            <TouchableOpacity
+              style={styles.roundActionBtn}
+              activeOpacity={0.8}
+              accessibilityLabel="Change language"
+            >
+              <Text style={styles.langPrimary}>A</Text>
+              <Text style={styles.langSecondary}>अ</Text>
+            </TouchableOpacity>
 
-            {activeUsersCount > 0 && (
-              <TouchableOpacity style={styles.userCountCard}>
-                <MaterialCommunityIcons
-                  name="account-group"
-                  size={18}
-                  color="#fff"
-                />
-
-                <Text style={styles.userCountText}>{activeUsersCount}</Text>
-              </TouchableOpacity>
-            )}
-
-            {showProfile && (
-              <TouchableOpacity
-                onPress={() => setProfileMenuVisible(!profileMenuVisible)}
-              >
-                <Image source={profileSource} style={styles.profileImage} />
-              </TouchableOpacity>
-            )}
+            <TouchableOpacity
+              style={styles.roundActionBtn}
+              activeOpacity={0.8}
+              accessibilityLabel="Notifications"
+            >
+              <Ionicons
+                name="notifications-outline"
+                size={22}
+                color="#374151"
+              />
+              <View style={styles.bellDot} />
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -358,46 +334,37 @@ const SiteLayout = ({
                   showModal(
                     <View>
                       <Text style={styles.modalTitle}>Profile Details</Text>
-
                       <Image source={profileSource} style={styles.modalImage} />
-
                       <Text style={styles.profileText}>
                         USER ID : {userId || "-"}
                       </Text>
-
                       <Text style={styles.profileText}>
                         Name : {username || "-"}
                       </Text>
-
                       <Text style={styles.profileText}>
                         Role : {roleName || "-"}
                       </Text>
-
                       <Text style={styles.profileText}>
                         Last Login : {formatSimpleHtmlText(lastLoginTime)}
                       </Text>
-
                       <Text style={styles.profileText}>
                         Last Logout : {formatSimpleHtmlText(lastLogoutTime)}
                       </Text>
-
                       <Text style={styles.profileText}>
                         Last Failure Attempt :{" "}
                         {formatSimpleHtmlText(lastFailureAttemptTime)}
                       </Text>
-
                       {!!loginLocation && roleId === 1 && (
                         <Text style={styles.profileText}>
                           Login Location : {loginLocation}
                         </Text>
                       )}
-                    </View>,
-                  ),
+                    </View>
+                  )
                 )
               }
             >
               <Icon name="user" size={18} color="#111827" />
-
               <Text style={styles.profileMenuText}>Profile</Text>
             </TouchableOpacity>
 
@@ -406,7 +373,6 @@ const SiteLayout = ({
               onPress={openLogoutPopup}
             >
               <Icon name="log-out" size={18} color="#DC2626" />
-
               <Text style={styles.logoutText}>Logout</Text>
             </TouchableOpacity>
           </View>
@@ -414,163 +380,150 @@ const SiteLayout = ({
 
         <UserMessage />
 
-        {/* BODY */}
-        <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
-          {/* BACK BUTTON */}
-          {(selectedParent || selectedChild) && (
-            <TouchableOpacity
-              style={styles.backBtn}
-              onPress={selectedChild ? goBackToChildren : goBackToParents}
-            >
-              <Ionicons name="arrow-back" size={18} color="#fff" />
+        {/* ================= MIDDLE CHILD SCREEN ================= */}
+        <ScrollView
+          style={styles.body}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.bodyContent}
+        >
+          {servicesVisible && (
+            <View style={styles.servicesDrawer}>
+              <View style={styles.servicesHeader}>
+                <Text style={styles.servicesTitle}>Services</Text>
+                <TouchableOpacity onPress={() => setServicesVisible(false)}>
+                  <Ionicons name="close" size={22} color="#0F172A" />
+                </TouchableOpacity>
+              </View>
 
-              <Text style={styles.backBtnText}>{getBackButtonText()}</Text>
-            </TouchableOpacity>
-          )}
+              {(selectedParent || selectedChild) && (
+                <TouchableOpacity
+                  style={styles.backBtn}
+                  onPress={selectedChild ? goBackToChildren : goBackToParents}
+                >
+                  <Ionicons name="arrow-back" size={18} color="#fff" />
+                  <Text style={styles.backBtnText}>{getBackButtonText()}</Text>
+                </TouchableOpacity>
+              )}
 
-          {/* Show selected item name header */}
-          {(selectedParent || selectedChild) && (
-            <View style={styles.selectedItemContainer}>
-              <Text style={styles.selectedItemLabel}>
-                {getCurrentSelectionType()}:
-              </Text>
-              <Text style={styles.selectedItemName}>
-                {getCurrentSelectionName()}
-              </Text>
-            </View>
-          )}
+              {!selectedParent && (
+                <View style={styles.parentGrid}>
+                  {parents.map((parent, index) => {
+                    const bg = parentColors[index % parentColors.length];
+                    const hasChildren =
+                      parent.childs && parent.childs.length > 0;
 
-          {/* PARENT MENU */}
-          {!selectedParent && (
-            <>
-              <Text style={styles.sectionTitle}>Services</Text>
+                    return (
+                      <TouchableOpacity
+                        key={index}
+                        style={[styles.parentCard, { backgroundColor: bg }]}
+                        onPress={() => handleParentPress(parent)}
+                        activeOpacity={0.85}
+                      >
+                        <View style={styles.parentIconWrap}>
+                          <Icon
+                            name={getIconName(parent.menuitemname)}
+                            size={18}
+                            color="#fff"
+                          />
+                        </View>
+                        <Text style={styles.parentCardText} numberOfLines={2}>
+                          {parent.menuitemname}
+                        </Text>
+                        {hasChildren && (
+                          <View style={styles.countBadge}>
+                            <Text style={styles.countBadgeText}>
+                              {parent.childs.length}
+                            </Text>
+                          </View>
+                        )}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
 
-              <View style={styles.parentGrid}>
-                {parents.map((parent, index) => {
-                  const bg = parentColors[index % parentColors.length];
-                  const hasChildren = parent.childs && parent.childs.length > 0;
-
-                  return (
-                    <TouchableOpacity
-                      key={index}
-                      style={[
-                        styles.parentCard,
-                        {
-                          backgroundColor: bg,
-                        },
-                      ]}
-                      onPress={() => handleParentPress(parent)}
-                      activeOpacity={0.85}
-                    >
-                      <View style={styles.parentIconWrap}>
-                        <Icon
-                          name={getIconName(parent.menuitemname)}
-                          size={18}
-                          color="#fff"
-                        />
-                      </View>
-
-                      <Text style={styles.parentCardText} numberOfLines={2}>
-                        {parent.menuitemname}
-                      </Text>
-
-                      {hasChildren && (
-                        <View style={styles.countBadge}>
-                          <Text style={styles.countBadgeText}>
-                            {parent.childs.length}
+              {selectedParent && !selectedChild && (
+                <>
+                  <View style={styles.parentHeaderCard}>
+                    <Text style={styles.parentHeaderText}>
+                      {selectedParent.menuitemname}
+                    </Text>
+                  </View>
+                  <View style={styles.childrenGrid}>
+                    {selectedParent?.childs?.map((child, index) => (
+                      <TouchableOpacity
+                        key={index}
+                        style={styles.childCard}
+                        onPress={() => handleChildPress(child)}
+                        activeOpacity={0.85}
+                      >
+                        <View style={styles.childLeft}>
+                          <View style={styles.childIcon}>
+                            <Ionicons
+                              name="chevron-forward"
+                              size={16}
+                              color="#4F46E5"
+                            />
+                          </View>
+                          <Text style={styles.childText} numberOfLines={2}>
+                            {child.menuitemname_c}
                           </Text>
                         </View>
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </>
-          )}
-
-          {/* CHILDREN */}
-          {selectedParent && !selectedChild && (
-            <>
-              <View style={styles.parentHeaderCard}>
-                <Text style={styles.parentHeaderText}>
-                  {selectedParent.menuitemname}
-                </Text>
-              </View>
-
-              <View style={styles.childrenGrid}>
-                {selectedParent?.childs?.map((child, index) => (
-                  <TouchableOpacity
-                    key={index}
-                    style={styles.childCard}
-                    onPress={() => handleChildPress(child)}
-                    activeOpacity={0.85}
-                  >
-                    <View style={styles.childLeft}>
-                      <View style={styles.childIcon}>
                         <Ionicons
-                          name="chevron-forward"
-                          size={16}
-                          color="#4F46E5"
+                          name="open-outline"
+                          size={18}
+                          color="#94A3B8"
                         />
-                      </View>
-
-                      <Text style={styles.childText} numberOfLines={2}>
-                        {child.menuitemname_c}
-                      </Text>
-                    </View>
-
-                    <Ionicons name="open-outline" size={18} color="#94A3B8" />
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </>
-          )}
-
-          {/* CHILD SCREEN CONTENT */}
-          {selectedChild && (
-            <View style={styles.contentContainer}>
-              <View style={styles.contentHeader}>
-                <Text style={styles.contentTitle}>
-                  {selectedChild.menuitemname_c}
-                </Text>
-              </View>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </>
+              )}
             </View>
           )}
+
           <View style={styles.childrenWrapper}>{children}</View>
         </ScrollView>
 
-        {/* BOTTOM NAV */}
+        {/* ================= BOTTOM RED NAVIGATION ================= */}
         <View style={styles.bottomNav}>
-          <TouchableOpacity style={styles.navItem}>
-            <Ionicons name="home" size={22} color="#fff" />
-            <Text style={styles.navLabel}>Home</Text>
-          </TouchableOpacity>
+          {BOTTOM_TABS.map((tab) => {
+            const active =
+              (currentScreenName === "SunkaramettaBooking" ||
+                currentScreenName === "TicketBooking" ||
+                currentScreenName === "HOME") &&
+              tab.id === "Home";
 
-          <TouchableOpacity style={styles.navItem}>
-            <Ionicons name="chatbox-ellipses" size={22} color="#fff" />
-            <Text style={styles.navLabel}>Grievance</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.centerButton}>
-            <Ionicons name="grid" size={28} color="#fff" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.navItem}>
-            <Ionicons name="notifications" size={22} color="#fff" />
-            <Text style={styles.navLabel}>Alerts</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.navItem}>
-            <Ionicons name="settings" size={22} color="#fff" />
-            <Text style={styles.navLabel}>Settings</Text>
-          </TouchableOpacity>
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                style={styles.navItem}
+                activeOpacity={0.8}
+                onPress={() => handleBottomTabPress(tab.id)}
+              >
+                <Ionicons
+                  name={tab.icon}
+                  size={26}
+                  color={active ? "#ffffff" : "#ffe4e6"}
+                />
+                <Text
+                  style={[
+                    styles.navLabel,
+                    active && styles.navLabelActive,
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </View>
 
       {/* LOGOUT CONFIRMATION MODAL */}
       <Modal
         visible={logoutVisible}
-        transparent={true}
+        transparent
         animationType="fade"
         onRequestClose={() => setLogoutVisible(false)}
       >
@@ -606,84 +559,91 @@ export default SiteLayout;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#0F172A",
+    backgroundColor: "#eaf4ff",
   },
-
   container: {
     flex: 1,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: "#ffffff",
   },
 
-  header: {
-    backgroundColor: "#0F172A",
+  /* TOP PROFILE HEADER */
+  topHeader: {
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    borderBottomLeftRadius: 22,
-    borderBottomRightRadius: 22,
+    paddingTop: Platform.OS === "android" ? 14 : 8,
+    paddingBottom: 14,
+    backgroundColor: "#eaf4ff",
+    gap: 10,
   },
-
-  headerLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
+  topLogo: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "#ffffff",
+  },
+  topHeaderCopy: {
     flex: 1,
+    minWidth: 0,
   },
-
-  logo: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: "#fff",
+  hiText: {
+    fontSize: 16,
+    color: "#1f2937",
+    fontWeight: "500",
   },
-
-  headerTitle: {
-    color: "#fff",
-    fontSize: 13,
+  welcomeTitle: {
+    fontSize: 20,
     fontWeight: "800",
+    color: "#b91c1c",
+    marginTop: 2,
   },
-
-  headerSubTitle: {
-    color: "#CBD5E1",
-    fontSize: 11,
+  welcomeSubtitle: {
+    fontSize: 12,
+    color: "#374151",
     marginTop: 3,
   },
-
-  headerRight: {
+  topActions: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
   },
-
-  userCountCard: {
-    backgroundColor: "#2563EB",
-    flexDirection: "row",
+  roundActionBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#d1d5db",
     alignItems: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 14,
-    gap: 4,
+    justifyContent: "center",
+    flexDirection: "row",
+    position: "relative",
   },
-
-  userCountText: {
-    color: "#fff",
+  langPrimary: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: "#b91c1c",
+  },
+  langSecondary: {
+    fontSize: 13,
     fontWeight: "700",
-    fontSize: 12,
+    color: "#b91c1c",
+    marginLeft: 1,
+  },
+  bellDot: {
+    position: "absolute",
+    top: 9,
+    right: 10,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#ef4444",
   },
 
-  profileImage: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    borderWidth: 2,
-    borderColor: "#fff",
-  },
-
+  /* PROFILE MENU */
   profileMenu: {
     position: "absolute",
-    top: 90,
+    top: 92,
     right: 14,
     backgroundColor: "#fff",
     width: 180,
@@ -696,7 +656,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 4,
   },
-
   profileMenuItem: {
     flexDirection: "row",
     alignItems: "center",
@@ -704,69 +663,74 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-
   profileMenuText: {
     color: "#111827",
     fontWeight: "600",
   },
-
   logoutText: {
     color: "#DC2626",
     fontWeight: "700",
   },
 
+  /* BODY */
   body: {
     flex: 1,
+  },
+  bodyContent: {
     paddingHorizontal: 14,
-    paddingTop: 14,
+    paddingTop: 12,
+    paddingBottom: 24,
   },
 
-  sectionTitle: {
+  /* SERVICES DRAWER */
+  servicesDrawer: {
+    backgroundColor: "#F8FAFC",
+    borderRadius: 18,
+    padding: 14,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  servicesHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  servicesTitle: {
     fontSize: 18,
     fontWeight: "800",
     color: "#0F172A",
-    marginBottom: 14,
   },
-
   parentGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "flex-start",
     gap: 8,
   },
-
   parentCard: {
     width: CARD_WIDTH,
     minHeight: 95,
-    borderRadius: 20,
+    borderRadius: 18,
     paddingVertical: 10,
     paddingHorizontal: 8,
-    marginBottom: 12,
+    marginBottom: 10,
     justifyContent: "space-between",
     alignItems: "center",
-    elevation: 4,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
   },
-
   parentIconWrap: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: "rgba(255,255,255,0.2)",
+    backgroundColor: "rgba(255,255,255,0.22)",
     justifyContent: "center",
     alignItems: "center",
   },
-
   parentCardText: {
     color: "#fff",
     fontWeight: "700",
     textAlign: "center",
     fontSize: 11,
   },
-
   countBadge: {
     position: "absolute",
     top: 6,
@@ -778,61 +742,65 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-
   countBadgeText: {
     color: "#111827",
     fontWeight: "800",
     fontSize: 10,
   },
-
+  backBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#0F172A",
+    alignSelf: "flex-start",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+    marginBottom: 12,
+    gap: 6,
+  },
+  backBtnText: {
+    color: "#fff",
+    fontWeight: "700",
+    fontSize: 12,
+  },
   parentHeaderCard: {
     backgroundColor: "#4F46E5",
-    padding: 16,
-    borderRadius: 20,
-    marginBottom: 16,
+    padding: 14,
+    borderRadius: 16,
+    marginBottom: 12,
   },
-
   parentHeaderText: {
     color: "#fff",
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "800",
   },
-
   childrenGrid: {
-    gap: 12,
-    paddingBottom: 20,
+    gap: 10,
   },
-
   childCard: {
     backgroundColor: "#fff",
-    borderRadius: 18,
-    padding: 16,
+    borderRadius: 16,
+    padding: 14,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
-
   childLeft: {
     flexDirection: "row",
     alignItems: "center",
     flex: 1,
     gap: 12,
   },
-
   childIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: "#EEF2FF",
     justifyContent: "center",
     alignItems: "center",
   },
-
   childText: {
     flex: 1,
     color: "#0F172A",
@@ -840,113 +808,48 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
 
-  backBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#0F172A",
-    alignSelf: "flex-start",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 14,
-    marginBottom: 16,
-    gap: 6,
-  },
-
-  backBtnText: {
-    color: "#fff",
-    fontWeight: "700",
-  },
-
-  contentContainer: {
-    backgroundColor: "#fff",
-    borderRadius: 24,
-    padding: 16,
-    marginBottom: 20,
-  },
-
-  contentHeader: {
-    marginBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
-    paddingBottom: 12,
-  },
-
-  contentTitle: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: "#0F172A",
-  },
-
   childrenWrapper: {
     minHeight: 200,
   },
 
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: "800",
-    textAlign: "center",
-    marginBottom: 14,
-    color: "#111827",
-  },
-
-  modalImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    alignSelf: "center",
-    marginBottom: 16,
-  },
-
-  profileText: {
-    fontSize: 14,
-    color: "#334155",
-    marginBottom: 10,
-    fontWeight: "500",
-  },
-
+  /* BOTTOM RED NAV */
   bottomNav: {
+    height: 76,
+    backgroundColor: "#d32019",
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-around",
-    alignItems: "center",
-    backgroundColor: "#0F172A",
-    paddingVertical: 10,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-  },
-
-  navItem: {
-    alignItems: "center",
-    gap: 4,
-  },
-
-  navLabel: {
-    color: "#fff",
-    fontSize: 11,
-    fontWeight: "600",
-  },
-
-  centerButton: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: "#4F46E5",
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: -30,
-    elevation: 8,
+    paddingBottom: Platform.OS === "ios" ? 10 : 4,
+    elevation: 12,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: -3 },
+  },
+  navItem: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 6,
+  },
+  navLabel: {
+    fontSize: 12,
+    color: "#ffe4e6",
+    fontWeight: "600",
+    marginTop: 3,
+  },
+  navLabelActive: {
+    color: "#ffffff",
+    fontWeight: "800",
   },
 
+  /* MODALS */
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "center",
     alignItems: "center",
   },
-
   modalContent: {
     backgroundColor: "#fff",
     borderRadius: 20,
@@ -958,68 +861,57 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 4,
   },
-
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: "800",
+    textAlign: "center",
+    marginBottom: 14,
+    color: "#111827",
+  },
+  modalImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    alignSelf: "center",
+    marginBottom: 16,
+  },
+  profileText: {
+    fontSize: 14,
+    color: "#334155",
+    marginBottom: 10,
+    fontWeight: "500",
+  },
   modalMessage: {
     fontSize: 16,
     color: "#666",
     textAlign: "center",
     marginBottom: 24,
   },
-
   modalButtons: {
     flexDirection: "row",
     justifyContent: "space-between",
     gap: 12,
   },
-
   modalButton: {
     flex: 1,
     paddingVertical: 12,
     borderRadius: 12,
     alignItems: "center",
   },
-
   cancelButton: {
     backgroundColor: "#f5f5f5",
   },
-
   confirmButton: {
     backgroundColor: "#DC2626",
   },
-
   cancelButtonText: {
     fontSize: 16,
     fontWeight: "600",
     color: "#666",
   },
-
   confirmButtonText: {
     fontSize: 16,
     fontWeight: "600",
     color: "#fff",
-  },
-
-  // New styles for selected item display
-  selectedItemContainer: {
-    backgroundColor: "#E0E7FF",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 12,
-    marginBottom: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-  },
-  selectedItemLabel: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#4F46E5",
-    marginRight: 8,
-  },
-  selectedItemName: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#1E1B4B",
-    flexShrink: 1,
   },
 });

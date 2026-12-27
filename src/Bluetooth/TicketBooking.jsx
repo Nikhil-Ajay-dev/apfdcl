@@ -241,37 +241,32 @@ const TicketBooking = () => {
   // ------------------------------------------
   // Booking success
   // ------------------------------------------
-  const handleBookingSuccess = (response) => {
-    // Keep the actual server response for printing
+  const printWithSavedPrinter = async (response) => {
     setPrintData(response);
 
-    if (bluetoothname && printerAddress) {
-      // Printer already selected
-      setShowPrinterModal(true);
-      return;
+    try {
+      const saved = await AsyncStorage.getItem(STORAGE_KEY);
+      const printer = saved ? JSON.parse(saved) : null;
+
+      if (printer?.address) {
+        setBluetoothname(printer.name || "");
+        setPrinterAddress(printer.address);
+        setShowBluetoothModal(false);
+        setShowPrinterModal(true);
+        return;
+      }
+    } catch (error) {
+      console.warn("Unable to load saved printer:", error);
     }
 
-    Alert.alert(
-      "Booking Successful",
-      "Your ticket has been booked. Connect a Bluetooth printer to print your ticket.",
-      [
-        {
-          text: "Connect Printer",
-          onPress: () => {
-            setShowBluetoothModal(true);
-          },
-        },
-        {
-          text: "Continue Without Printing",
-          onPress: () => {
-            setPrintData(null);
-            resetQuantities();
-            fetchSpotBookingDetails();
-          },
-        },
-      ],
-      { cancelable: false }
-    );
+    // No previously selected printer: open scanning directly and print as soon
+    // as the user selects one, without an intermediate booking alert.
+    setShowPrinterModal(false);
+    setShowBluetoothModal(true);
+  };
+
+  const handleBookingSuccess = (response) => {
+    printWithSavedPrinter(response);
   };
 
   // ------------------------------------------
@@ -300,11 +295,6 @@ const TicketBooking = () => {
 
     setPrintData(null);
 
-    Alert.alert(
-      "Success",
-      "Ticket has been sent to the Bluetooth printer."
-    );
-
     resetQuantities();
     fetchSpotBookingDetails();
   };
@@ -315,11 +305,7 @@ const TicketBooking = () => {
   const handlePrintError = (error) => {
     console.error("Ticket printing error:", error);
 
-    Alert.alert(
-      "Print Error",
-      error?.message ||
-        "Unable to print ticket. Please check the printer."
-    );
+    console.error("Bluetooth print failed:", error?.message);
   };
 
   // ------------------------------------------
@@ -429,29 +415,7 @@ const TicketBooking = () => {
       console.log("Reprint response:", response?.data);
 
       if (response.status === 200) {
-        setPrintData(response);
-
-        if (bluetoothname && printerAddress) {
-          setShowPrinterModal(true);
-        } else {
-          Alert.alert(
-            "No Printer Selected",
-            "Please select a Bluetooth printer to reprint the ticket.",
-            [
-              {
-                text: "Connect Printer",
-                onPress: () => {
-                  setShowBluetoothModal(true);
-                },
-              },
-              {
-                text: "Cancel",
-                style: "cancel",
-                onPress: () => setPrintData(null),
-              },
-            ]
-          );
-        }
+        await printWithSavedPrinter(response);
       } else {
         Alert.alert("Error", "Order not found.");
       }

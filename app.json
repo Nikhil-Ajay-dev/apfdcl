@@ -10,6 +10,16 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.anonymous.APFDCLApp"
     },
+    "plugins": [
+      [
+        "with-rn-bluetooth-classic",
+        {
+          "peripheralUsageDescription": "Connect to Bluetooth receipt printers.",
+          "alwaysUsageDescription": "Connect to Bluetooth receipt printers.",
+          "protocols": ["com.anonymous.APFDCLApp"]
+        }
+      ]
+    ],
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",

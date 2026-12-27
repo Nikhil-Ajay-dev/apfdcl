@@ -11,20 +11,30 @@ import {
   Modal,
   ActivityIndicator,
   Platform,
+  PermissionsAndroid,
 } from "react-native";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import {
-  addScanDeviceListener,
-  addScanFinishedListener,
-  requestBluetoothScanPermissions,
-  startScan,
-  stopScan,
-  connect,
-  disconnect,
-  writeText,
-} from "@netinove/thermal-printer";
+let BluetoothClassic = null;
+let BLEPrinter = null;
+let PRINTER_COMMANDS = null;
+let activePrinterSession = null;
+
+try {
+  const bluetoothClassicModule = require("react-native-bluetooth-classic");
+  BluetoothClassic = bluetoothClassicModule.default || bluetoothClassicModule;
+} catch (error) {
+  // Keep the printer dialog loadable when the native Bluetooth module is absent.
+}
+
+try {
+  const thermalPrinterModule = require("react-native-thermal-receipt-printer-image-qr");
+  BLEPrinter = thermalPrinterModule.BLEPrinter;
+  PRINTER_COMMANDS = thermalPrinterModule.COMMANDS;
+} catch (error) {
+  // Printer access is optional until the user chooses to scan/connect.
+}
 
 const STORAGE_KEY = "LAST_CONNECTED_PRINTER";
 
@@ -141,27 +151,10 @@ const BluetoothPrinter = ({
   const [printStatus, setPrintStatus] = useState("");
   const [printFailed, setPrintFailed] = useState(false);
 
-  const deviceSubscription = useRef(null);
-  const finishedSubscription = useRef(null);
   const scanStarted = useRef(false);
   const mountedRef = useRef(false);
   const printAttempted = useRef(false);
   const printingRef = useRef(false);
-
-  // ------------------------------------------
-  // Cleanup scan listeners
-  // ------------------------------------------
-  const removeListeners = () => {
-    try {
-      deviceSubscription.current?.remove();
-      finishedSubscription.current?.remove();
-    } catch (error) {
-      console.log("Listener cleanup error:", error);
-    }
-
-    deviceSubscription.current = null;
-    finishedSubscription.current = null;
-  };
 
   // ------------------------------------------
   // Load saved printer
@@ -201,17 +194,23 @@ const BluetoothPrinter = ({
     }
 
     try {
-      const granted = await requestBluetoothScanPermissions();
-
+      if (!BluetoothClassic) {
+        throw new Error("Bluetooth Classic is unavailable. Rebuild the Android app after installing its native module.");
+      }
+      const permissions = Number(Platform.Version) >= 31
+        ? [
+            PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
+            PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
+          ]
+        : [PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION];
+      const results = await PermissionsAndroid.requestMultiple(permissions);
+      const granted = permissions.every(
+        (permission) => results[permission] === PermissionsAndroid.RESULTS.GRANTED
+      );
       if (!granted) {
-        Alert.alert(
-          "Permission Required",
-          "Please allow Bluetooth scanning and connection permissions."
-        );
-
+        Alert.alert("Permission Required", "Allow Bluetooth permissions to find and connect to printers.");
         return false;
       }
-
       return true;
     } catch (error) {
       console.log("Bluetooth permission error:", error);
@@ -231,7 +230,7 @@ const BluetoothPrinter = ({
   const stopScanning = async () => {
     try {
       if (scanStarted.current) {
-        await stopScan();
+        await BluetoothClassic?.cancelDiscovery?.();
       }
     } catch (error) {
       console.log("Stop scan error:", error);
@@ -242,7 +241,6 @@ const BluetoothPrinter = ({
         setIsScanning(false);
       }
 
-      removeListeners();
     }
   };
 
@@ -263,47 +261,32 @@ const BluetoothPrinter = ({
         return;
       }
 
-      removeListeners();
-
       scanStarted.current = true;
-
-      deviceSubscription.current = addScanDeviceListener((device) => {
-        console.log("Bluetooth device found:", device);
-
-        if (!device?.address || !mountedRef.current) return;
-
-        setDevices((previous) => {
-          const exists = previous.some(
-            (item) => item.address === device.address
-          );
-
-          if (exists) {
-            return previous.map((item) =>
-              item.address === device.address
-                ? { ...item, ...device }
-                : item
-            );
-          }
-
-          return [...previous, device];
-        });
-      });
-
-      finishedSubscription.current = addScanFinishedListener(
-        ({ reason }) => {
-          console.log("Scan completed:", reason);
-
-          scanStarted.current = false;
-
-          if (mountedRef.current) {
-            setIsScanning(false);
-          }
-
-          removeListeners();
+      const classicDevices = await BluetoothClassic.startDiscovery();
+      if (!mountedRef.current || !scanStarted.current) return;
+      const normalizedClassic = (classicDevices || []).map((device) => ({
+        ...device,
+        address: device.address || device.id,
+        transport: "classic",
+      }));
+      let bleDevices = [];
+      if (BLEPrinter) {
+        try {
+          await BLEPrinter.init();
+          bleDevices = (await BLEPrinter.getDeviceList()).map((device) => ({
+            ...device,
+            name: device.device_name,
+            address: device.inner_mac_address,
+            transport: "ble",
+          }));
+        } catch (bleError) {
+          console.log("BLE printer scan unavailable:", bleError);
         }
-      );
-
-      await startScan(15000);
+      }
+      if (!mountedRef.current || !scanStarted.current) return;
+      if (mountedRef.current) setDevices([...normalizedClassic, ...bleDevices]);
+      scanStarted.current = false;
+      if (mountedRef.current) setIsScanning(false);
 
     } catch (error) {
       console.log("Bluetooth scan error:", error);
@@ -313,8 +296,6 @@ const BluetoothPrinter = ({
       if (mountedRef.current) {
         setIsScanning(false);
       }
-
-      removeListeners();
 
       Alert.alert(
         "Scan Failed",
@@ -338,6 +319,7 @@ const BluetoothPrinter = ({
       const printer = {
         name: device.name || "Bluetooth Printer",
         address: device.address,
+        transport: device.transport || "classic",
       };
 
       await AsyncStorage.setItem(
@@ -349,20 +331,8 @@ const BluetoothPrinter = ({
       setBluetoothname?.(printer.name);
 
       await stopScanning();
-
-      Alert.alert(
-        "Printer Selected",
-        `${printer.name}\n${printer.address}`,
-        [
-          {
-            text: "Continue",
-            onPress: () => {
-              onPrinterSelected?.(printer);
-              onClose?.();
-            },
-          },
-        ]
-      );
+      onPrinterSelected?.(printer);
+      onClose?.();
 
     } catch (error) {
       console.log("Printer selection error:", error);
@@ -415,9 +385,20 @@ const BluetoothPrinter = ({
       console.log("Connecting to:", savedPrinter.address);
 
       // Connect to Bluetooth thermal printer
-      await connect(savedPrinter.address);
-
-      connected = true;
+      if (savedPrinter.transport === "ble") {
+        if (!BLEPrinter) throw new Error("BLE printer module is unavailable.");
+        await BLEPrinter.init();
+        await BLEPrinter.connectPrinter(savedPrinter.address);
+        activePrinterSession = "ble";
+        connected = true;
+      } else {
+        const device = await BluetoothClassic.connectToDevice(savedPrinter.address);
+        if (!(await device.isConnected())) {
+          throw new Error("Could not confirm a connection to the selected printer.");
+        }
+        activePrinterSession = device;
+        connected = true;
+      }
 
       setPrintStatus("Connected. Preparing ticket...");
 
@@ -433,17 +414,30 @@ const BluetoothPrinter = ({
       setPrintStatus("Sending ticket to printer...");
 
       // Send receipt text to printer
-      await writeText(receiptText, {
-        chunkSize: 256,
-        chunkDelayMs: 50,
-        trailingLines: 4,
-      });
+      if (activePrinterSession === "ble") {
+        await BLEPrinter.printBill(receiptText, {
+          cut: true,
+          tailingLine: true,
+          beep: false,
+        });
+      } else {
+        const initialize = PRINTER_COMMANDS?.HARDWARE?.HW_INIT || "\x1b@";
+        const feed = "\x1bd\x08";
+        const cut = PRINTER_COMMANDS?.PAPER?.PAPER_FULL_CUT || "\x1d\x56\x00";
+        const writeSucceeded = await activePrinterSession.write(
+          `${initialize}${receiptText}\n\n${feed}${cut}`,
+          "utf-8"
+        );
+        if (writeSucceeded !== true) {
+          throw new Error("The printer did not confirm the receipt write.");
+        }
+      }
 
       setPrintStatus("Printing completed.");
 
       Alert.alert(
         "Print Successful",
-        "Ticket data was successfully sent to the printer.",
+        "Receipt sent. The printer should feed and cut the paper; collect the ticket from the output slot.",
         [
           {
             text: "OK",
@@ -476,7 +470,11 @@ const BluetoothPrinter = ({
     } finally {
       if (connected) {
         try {
-          await disconnect();
+          if (activePrinterSession === "ble") {
+            await BLEPrinter.closeConn();
+          } else {
+            await activePrinterSession?.disconnect();
+          }
         } catch (disconnectError) {
           console.log("Printer disconnect error:", disconnectError);
         }
@@ -508,13 +506,12 @@ const BluetoothPrinter = ({
       mountedRef.current = false;
 
       if (scanStarted.current) {
-        stopScan().catch((error) =>
+        BluetoothClassic?.cancelDiscovery?.().catch((error) =>
           console.log("Scan cleanup error:", error)
         );
       }
 
       scanStarted.current = false;
-      removeListeners();
     };
   }, []);
 
