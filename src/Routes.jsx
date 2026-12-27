@@ -1,4 +1,3 @@
-import React from "react";
 import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";
 import { ToastProvider } from "react-native-sprinkle-toast";
@@ -9,10 +8,8 @@ import { persistedStore, store } from "./reducers/allReducers";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import LoginCommon from "./screens/LoginCommon";
 import Home from "./screens/Home";
-import HomePage from "./screens/HomePage";
 import SunkaramettaBooking from "./screens/SunkaramettaBooking";
 import SiteLayout from "./sitelayout/SiteLayout";
-import TicketBooking from "./Bluetooth/TicketBooking";
 
 const Stack = createNativeStackNavigator();
 
