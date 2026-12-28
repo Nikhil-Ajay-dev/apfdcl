@@ -1026,30 +1026,6 @@ const SunkaramettaPublicTicketing = () => {
           translucent
         />
 
-        {/* ================= TOP NAV BAR (Home / Back) ================= */}
-        {/* ================= TOP NAV BAR (Home / Back) ================= */}
-<View style={styles.topBar}>
-  <TouchableOpacity
-    style={styles.topBarBtn}
-    onPress={handleBackToHome}
-    activeOpacity={0.8}
-  >
-    <Icon name="arrow-left" size={16} color="#000" />
-    <Text style={styles.topBarBtnText}>Back</Text>
-  </TouchableOpacity>
-
-  <Text style={styles.topBarTitle}>Coffee Trail</Text>
-
-  <TouchableOpacity
-    style={styles.topBarBtn}
-    onPress={handleBackToHome}
-    activeOpacity={0.8}
-  >
-    <Icon name="home" size={16} color="#000" />
-    <Text style={styles.topBarBtnText}>Home</Text>
-  </TouchableOpacity>
-</View>
-
         <ScrollView
           style={styles.bookingScroll}
           contentContainerStyle={styles.scrollContent}
@@ -2072,38 +2048,6 @@ const styles = StyleSheet.create({
   bookingScroll: { flex: 1 },
   scrollContent: { paddingBottom: 40 },
 
-  /* TOP BAR */
-  /* TOP BAR */
-topBar: {
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "space-between",
-  backgroundColor: "transparent",
-  paddingHorizontal: 14,
-  paddingVertical: 10,
-  paddingTop: Platform.OS === "android" ? StatusBar.currentHeight + 10 : 50,
-  zIndex: 10,
-},
-topBarBtn: {
-  flexDirection: "row",
-  alignItems: "center",
-  backgroundColor: "transparent",
-  paddingHorizontal: 8,
-  paddingVertical: 6,
-  borderRadius: 8,
-},
-topBarBtnText: {
-  color: "#000",
-  fontSize: 13,
-  fontWeight: "700",
-  marginLeft: 6,
-},
-topBarTitle: {
-  color: "#000",
-  fontSize: 15,
-  fontWeight: "800",
-  letterSpacing: 0.3,
-},
   /* HERO */
   heroWrap: {
     height: 190,

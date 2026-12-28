@@ -207,36 +207,6 @@ const SiteLayout = ({
     }
   }, [navigation]);
 
-  // const handleLogout = async () => {
-  //   try {
-  //     await myAxios.get(
-  //       `${LOGOUT_END_POINT}?uuid=${uuid}&roleName=${roleName}&type=USER`,
-  //       {
-  //         headers: { Authorization: `Bearer ${token}` },
-  //       }
-  //     );
-
-  //     // Clear stored visitor details on logout
-  //     await clearUserDetails();
-  //     setStoredUser({
-  //       mobileNumber: "",
-  //       email: "",
-  //       visitorName: "",
-  //       dob: "",
-  //       gender: "",
-  //     });
-
-  //     dispatch(logOut());
-  //     setLogoutVisible(false);
-  //     setProfileMenuVisible(false);
-  //     dispatch(hideModal());
-  //     navigation?.reset?.({
-  //       index: 0,
-  //       routes: [{ name: "Login" }],
-  //     });
-  //   } catch (e) {}
-  // };
-
   const handleLogout = async () => {
     await storageRemove(USER_DETAILS_KEY);
     if (navigation?.reset) {
@@ -392,6 +362,29 @@ const SiteLayout = ({
     return "";
   };
 
+  // ── Header should only be shown on Home ──
+  const isHomeScreen =
+    currentScreenName === "Home" ||
+    currentScreenName === "HOME" ||
+    currentScreenName === "SunkaramettaBooking" ||
+    currentScreenName === "TicketBooking";
+
+  // ── Back / Home buttons only appear when NOT on Home ──
+  const showNavButtons = !isHomeScreen;
+
+  const handleNavBack = () => {
+    if (navigation?.goBack) {
+      navigation.goBack();
+    }
+  };
+
+  const handleNavHome = () => {
+    setServicesVisible(false);
+    setSelectedParent(null);
+    setSelectedChild(null);
+    navigation?.navigate?.("Home");
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar backgroundColor="#eaf4ff" barStyle="dark-content" />
@@ -405,15 +398,42 @@ const SiteLayout = ({
         style={styles.gradientBg}
       >
         <View style={styles.container}>
-          {/* ================= TOP PROFILE HEADER ================= */}
-          <View style={styles.topHeader}>
-            <View style={styles.topHeaderCopy}>
-              <Text style={styles.hiText}>Hi {displayName}</Text>
-              <Text style={styles.welcomeTitle}>
-                Andhra Pradesh Development Corporation Limited
-              </Text>
+          {/* ================= TOP HEADER ================= */}
+          {/* Home: greeting only. Non-Home: Back + Home buttons. */}
+          {isHomeScreen ? (
+            <View style={styles.topHeader}>
+              <View style={styles.topHeaderCopy}>
+                <Text style={styles.hiText}>Hi {displayName}</Text>
+                <Text style={styles.welcomeTitle}>
+                  Andhra Pradesh Development Corporation Limited
+                </Text>
+              </View>
             </View>
-          </View>
+          ) : showNavButtons ? (
+            <View style={styles.navHeader}>
+              <TouchableOpacity
+                style={styles.navHeaderBtn}
+                onPress={handleNavBack}
+                activeOpacity={0.8}
+              >
+                <Icon name="arrow-left" size={16} color="#000" />
+                <Text style={styles.navHeaderBtnText}>Back</Text>
+              </TouchableOpacity>
+
+              <Text style={styles.navHeaderTitle}>
+                {currentScreenName || ""}
+              </Text>
+
+              <TouchableOpacity
+                style={styles.navHeaderBtn}
+                onPress={handleNavHome}
+                activeOpacity={0.8}
+              >
+                <Icon name="home" size={16} color="#000" />
+                <Text style={styles.navHeaderBtnText}>Home</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
 
           {/* PROFILE MENU */}
           {profileMenuVisible && (
@@ -599,7 +619,8 @@ const SiteLayout = ({
               const active =
                 (currentScreenName === "SunkaramettaBooking" ||
                   currentScreenName === "TicketBooking" ||
-                  currentScreenName === "HOME") &&
+                  currentScreenName === "HOME" ||
+                  currentScreenName === "Home") &&
                 tab.id === "Home";
 
               return (
@@ -675,7 +696,7 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
 
-  /* TOP PROFILE HEADER */
+  /* TOP PROFILE HEADER (Home only) */
   topHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -747,6 +768,38 @@ const styles = StyleSheet.create({
     height: 7,
     borderRadius: 4,
     backgroundColor: "#ef4444",
+  },
+
+  /* NAV HEADER (non-Home: Back / title / Home) — transparent, black text */
+  navHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "transparent",
+    paddingHorizontal: 14,
+    paddingTop: Platform.OS === "android" ? 14 : 8,
+    paddingBottom: 12,
+    zIndex: 10,
+  },
+  navHeaderBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "transparent",
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  navHeaderBtnText: {
+    color: "#000",
+    fontSize: 13,
+    fontWeight: "700",
+    marginLeft: 6,
+  },
+  navHeaderTitle: {
+    color: "#000",
+    fontSize: 15,
+    fontWeight: "800",
+    letterSpacing: 0.3,
   },
 
   /* PROFILE MENU */

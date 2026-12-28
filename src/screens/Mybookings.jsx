@@ -486,15 +486,7 @@ const Mybookings = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#F5F7FB" />
 
-      <View style={styles.topHeader}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => navigation && navigation.goBack()}
-        >
-          <Text style={styles.backArrow}>‹</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Your Bookings </Text>
-      </View>
+     
 
       <View style={styles.tabBar}>
         {TABS.map((tab) => {

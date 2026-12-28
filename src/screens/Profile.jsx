@@ -153,45 +153,13 @@ const ProfileScreen = ({ navigation, route }) => {
     );
   };
 
-  const handleBackToHome = () => {
-    if (navigation?.navigate) {
-      navigation.navigate("Home");
-    }
-  };
-
   const displayName = user.visitorName?.trim() || "Visitor";
 
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="light-content" backgroundColor="#c21e1e" />
 
-      {/* ================= TOP NAV BAR (Home / Back) ================= */}
-      <View style={styles.topBar}>
-        <TouchableOpacity
-          style={styles.topBarBtn}
-          onPress={handleBackToHome}
-          activeOpacity={0.8}
-        >
-          <Icon name="arrow-left" size={16} color="#000" />
-          <Text style={styles.topBarBtnText}>Back</Text>
-        </TouchableOpacity>
-
-        <Text style={styles.topBarTitle}>Profile</Text>
-
-        <TouchableOpacity
-          style={styles.topBarBtn}
-          onPress={handleBackToHome}
-          activeOpacity={0.8}
-        >
-          <Icon name="home" size={16} color="#000" />
-          <Text style={styles.topBarBtnText}>Home</Text>
-        </TouchableOpacity>
-      </View>
-
       {/* ================= HEADER ================= */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Profile</Text>
-      </View>
 
       <ScrollView
         style={styles.scroll}
@@ -199,90 +167,139 @@ const ProfileScreen = ({ navigation, route }) => {
         showsVerticalScrollIndicator={false}
       >
         {/* ================= AVATAR / EDIT CARD ================= */}
-        <View style={styles.topCard}>
-          {/* Avatar */}
-          <View style={styles.avatarWrap}>
-            <View style={styles.avatarOuter}>
-              <Image
-                source={{
-                  uri: "https://cdn-icons-png.flaticon.com/512/4140/4140048.png",
-                }}
-                style={styles.avatar}
-                resizeMode="cover"
-              />
-            </View>
-          </View>
+       <View style={styles.topCard}>
+  {/* Avatar */}
+  <View style={styles.avatarWrap}>
+    <View style={styles.avatarOuter}>
+      <Image
+        source={{
+          uri: "https://cdn-icons-png.flaticon.com/512/4140/4140048.png",
+        }}
+        style={styles.avatar}
+        resizeMode="cover"
+      />
+    </View>
+  </View>
 
-          {/* Name */}
-          <View style={styles.contactRow}>
-            <View style={[styles.contactIcon, { backgroundColor: "#219653" }]}>
-              <Icon name="user" size={18} color="#fff" />
-            </View>
-            <Text style={styles.contactText}>
-              {displayName || "Name"}
-            </Text>
-          </View>
+  {/* Name */}
+  <View style={styles.contactRow}>
+    <View style={[styles.contactIcon, { backgroundColor: "#219653" }]}>
+      <Icon name="user" size={18} color="#fff" />
+    </View>
+    <Text style={styles.contactText}>
+      {displayName || "Name"}
+    </Text>
+  </View>
 
-          <View style={styles.divider} />
+  <View style={styles.divider} />
 
-          {/* Date of Birth */}
-          <View style={styles.contactRow}>
-            <View style={[styles.contactIcon, { backgroundColor: "#e67e22" }]}>
-              <Icon name="calendar" size={18} color="#fff" />
-            </View>
-            <Text style={styles.contactText}>
-              {user.dateOfBirth || "Date of Birth"}
-            </Text>
-          </View>
+  {/* Date of Birth */}
+  <View style={styles.contactRow}>
+    <View style={[styles.contactIcon, { backgroundColor: "#e67e22" }]}>
+      <Icon name="calendar" size={18} color="#fff" />
+    </View>
+    <Text style={styles.contactText}>
+      {user.dateOfBirth || "Date of Birth"}
+    </Text>
+  </View>
 
-          <View style={styles.divider} />
+  <View style={styles.divider} />
 
-          {/* Gender */}
-          <View style={styles.contactRow}>
-            <View style={[styles.contactIcon, { backgroundColor: "#8e44ad" }]}>
-              <Icon name="venus-mars" size={18} color="#fff" />
-            </View>
-            <Text style={styles.contactText}>
-              {user.gender || "Gender"}
-            </Text>
-          </View>
+  {/* Gender */}
+  <View style={styles.contactRow}>
+    <View style={[styles.contactIcon, { backgroundColor: "#8e44ad" }]}>
+      <Icon name="venus-mars" size={18} color="#fff" />
+    </View>
+    <Text style={styles.contactText}>
+      {user.gender || "Gender"}
+    </Text>
+  </View>
 
-          <View style={styles.divider} />
+  <View style={styles.divider} />
 
-          {/* Mobile */}
-          <View style={styles.contactRow}>
-            <View style={[styles.contactIcon, { backgroundColor: "#f1c40f" }]}>
-              <Icon name="phone" size={18} color="#fff" />
-            </View>
-            <Text style={styles.contactText}>
-              {user.mobileNumber || "Mobile Number"}
-            </Text>
-          </View>
+  {/* Mobile */}
+  <View style={styles.contactRow}>
+    <View style={[styles.contactIcon, { backgroundColor: "#f1c40f" }]}>
+      <Icon name="phone" size={18} color="#fff" />
+    </View>
+    <Text style={styles.contactText}>
+      {user.mobileNumber || "Mobile Number"}
+    </Text>
+  </View>
 
-          <View style={styles.divider} />
+  <View style={styles.divider} />
 
-          {/* Email */}
-          <View style={styles.contactRow}>
-            <View style={[styles.contactIcon, { backgroundColor: "#3498db" }]}>
-              <Icon name="envelope" size={18} color="#fff" />
-            </View>
-            <Text style={styles.contactText}>
-              {user.email || "Email"}
-            </Text>
-          </View>
+  {/* Email */}
+  <View style={styles.contactRow}>
+    <View style={[styles.contactIcon, { backgroundColor: "#3498db" }]}>
+      <Icon name="envelope" size={18} color="#fff" />
+    </View>
+    <Text style={styles.contactText}>
+      {user.email || "Email"}
+    </Text>
+  </View>
 
-          <View style={styles.actionCard}>
-            <TouchableOpacity
-              style={styles.logoutBtn}
-              onPress={handleLogout}
-              activeOpacity={0.85}
-            >
-              <Icon name="sign-out" size={16} color="#fff" />
-              <Text style={styles.logoutText}>Log Out</Text>
-            </TouchableOpacity>
-          </View>
+   <View style={styles.actionCard}>
+          <TouchableOpacity
+            style={styles.logoutBtn}
+            onPress={handleLogout}
+            activeOpacity={0.85}
+          >
+            <Icon name="sign-out" size={16} color="#fff" />
+            <Text style={styles.logoutText}>Log Out</Text>
+          </TouchableOpacity>
+
+         
         </View>
+
+  {/* Edit Button */}
+  
+</View>
+
+        {/* ================= PERSONAL INFO ================= */}
+        {/* <View style={styles.sectionHeaderRow}>
+          <View style={styles.sectionIconWrap}>
+            <Icon name="user-o" size={14} color="#d9534f" />
+          </View>
+          <Text style={styles.sectionTitle}>Personal Info</Text>
+        </View>
+
+        <View style={styles.card}>
+          <View style={styles.personalRow}>
+            <View style={[styles.tile, styles.tileBlue]}>
+              <View style={[styles.tileIcon, { backgroundColor: "#3b9fe0" }]}>
+                <Icon name="calendar" size={16} color="#fff" />
+              </View>
+              <Text style={styles.tileLabel}>
+                {user.dob ? user.dob : "DOB"}
+              </Text>
+            </View>
+
+            <View style={[styles.tile, styles.tilePink]}>
+              <View style={[styles.tileIcon, { backgroundColor: "#e53935" }]}>
+                <Icon name="genderless" size={16} color="#fff" />
+              </View>
+              <Text style={styles.tileLabel}>
+                {user.gender ? user.gender : "Gender"}
+              </Text>
+            </View>
+          </View>
+        </View> */}
+
+        {/* ================= CONTACT DETAILS ================= */}
+        {/* <View style={styles.sectionHeaderRow}>
+          <View style={styles.sectionIconWrap}>
+            <Icon name="phone" size={14} color="#d9534f" />
+          </View>
+          <Text style={styles.sectionTitle}>Contact Details</Text>
+        </View> */}
+
+        
+
+        {/* ================= ACTIONS ================= */}
       </ScrollView>
+
+     
     </View>
   );
 };
@@ -295,47 +312,15 @@ export default ProfileScreen;
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#f4f5f7" },
 
-  /* TOP BAR */
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "transparent",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    paddingTop: Platform.OS === "android" ? StatusBar.currentHeight + 10 : 50,
-    zIndex: 10,
-  },
-  topBarBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "transparent",
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  topBarBtnText: {
-    color: "#000",
-    fontSize: 13,
-    fontWeight: "700",
-    marginLeft: 6,
-  },
-  topBarTitle: {
-    color: "#000",
-    fontSize: 15,
-    fontWeight: "800",
-    letterSpacing: 0.3,
-  },
-
   /* HEADER */
   header: {
     backgroundColor: "#c21e1e",
     paddingHorizontal: 14,
-    textAlign: "center",
-    height: 40,
-    display: "flex",
-    justifyContent: "center",
-    alignContent: "center",
+    textAlign:"center",
+    height:40,
+    display:"flex",
+    justifyContent:"center",
+    alignContent:"center"
   },
   headerCircle: {
     width: 40,
@@ -355,7 +340,7 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 20,
     fontWeight: "700",
-    textAlign: "center",
+    textAlign:"center"
   },
 
   scroll: { flex: 1 },

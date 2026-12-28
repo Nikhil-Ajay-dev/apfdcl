@@ -1,3 +1,4 @@
+
 import React from "react";
 import {
   View,
@@ -9,12 +10,10 @@ import {
   Linking,
   Platform,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
 
 import { FontAwesome as Icon } from "@expo/vector-icons";
 
 const Contacts = () => {
-  const navigation = useNavigation();
 
   const phoneNumbers = ["93905 38593", "85006 36324"];
 
@@ -28,66 +27,26 @@ const Contacts = () => {
     );
   };
 
-  const handleBackToHome = () => {
-    if (navigation?.navigate) {
-      navigation.navigate("Home");
-    }
-  };
-
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="light-content" backgroundColor="#c21e1e" />
-
-      {/* ================= TOP NAV BAR (Home / Back) ================= */}
-      <View style={styles.topBar}>
-        <TouchableOpacity
-          style={styles.topBarBtn}
-          onPress={handleBackToHome}
-          activeOpacity={0.8}
-        >
-          <Icon name="arrow-left" size={16} color="#000" />
-          <Text style={styles.topBarBtnText}>Back</Text>
-        </TouchableOpacity>
-
-        <Text style={styles.topBarTitle}>Contact</Text>
-
-        <TouchableOpacity
-          style={styles.topBarBtn}
-          onPress={handleBackToHome}
-          activeOpacity={0.8}
-        >
-          <Icon name="home" size={16} color="#000" />
-          <Text style={styles.topBarBtnText}>Home</Text>
-        </TouchableOpacity>
-      </View>
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor="#c21e1e"
+      />
 
       {/* HEADER */}
-      <View style={styles.header}>
-        <View style={styles.headerCircle}>
-          <Icon name="address-book" size={19} color="#c21e1e" />
-        </View>
-
-        <Text style={styles.headerTitle}>Contact Information</Text>
-
-        <View style={styles.headerCircle}>
-          <Icon name="phone" size={19} color="#c21e1e" />
-        </View>
-      </View>
 
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+
         {/* CONTACT SECTION */}
-        <View style={styles.sectionHeaderRow}>
-          <View style={styles.sectionIconWrap}>
-            <Icon name="phone" size={15} color="#c21e1e" />
-          </View>
-          <Text style={styles.sectionTitle}>Contact Details</Text>
-        </View>
+       
 
         <View style={styles.card}>
+
           {phoneNumbers.map((number, index) => (
             <React.Fragment key={number}>
               <TouchableOpacity
@@ -119,17 +78,23 @@ const Contacts = () => {
               )}
             </React.Fragment>
           ))}
+           <TouchableOpacity
+          style={styles.mapButton}
+          activeOpacity={0.85}
+          onPress={openMaps}
+        >
+          <Icon name="map" size={18} color="#fff" />
+          <Text style={styles.mapButtonText}>View Location on Map</Text>
+          <Icon name="angle-right" size={21} color="#fff" />
+        </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.mapButton}
-            activeOpacity={0.85}
-            onPress={openMaps}
-          >
-            <Icon name="map" size={18} color="#fff" />
-            <Text style={styles.mapButtonText}>View Location on Map</Text>
-            <Icon name="angle-right" size={21} color="#fff" />
-          </TouchableOpacity>
+
         </View>
+
+       
+
+     
+        {/* MAP BUTTON */}
       </ScrollView>
     </View>
   );
@@ -138,40 +103,9 @@ const Contacts = () => {
 export default Contacts;
 
 const styles = StyleSheet.create({
+
   screen: {
     flex: 1,
-  },
-
-  /* TOP BAR */
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "transparent",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    paddingTop: Platform.OS === "android" ? StatusBar.currentHeight + 10 : 50,
-    zIndex: 10,
-  },
-  topBarBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "transparent",
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  topBarBtnText: {
-    color: "#000",
-    fontSize: 13,
-    fontWeight: "700",
-    marginLeft: 6,
-  },
-  topBarTitle: {
-    color: "#000",
-    fontSize: 15,
-    fontWeight: "800",
-    letterSpacing: 0.3,
   },
 
   header: {
@@ -241,7 +175,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
-    paddingBottom: 40,
+    paddingBottom:40
   },
 
   contactRow: {
@@ -300,4 +234,5 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: 12,
   },
+
 });
