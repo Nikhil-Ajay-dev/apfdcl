@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   welcomeTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "800",
     color: "#b91c1c",
     marginTop: 2,

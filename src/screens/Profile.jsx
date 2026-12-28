@@ -161,16 +161,11 @@ const ProfileScreen = ({ navigation, route }) => {
 
       {/* ================= HEADER ================= */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerCircle} activeOpacity={0.8}>
-          <Text style={styles.headerLangText}>A</Text>
-          <Text style={styles.headerLangText}>अ</Text>
-        </TouchableOpacity>
+        
 
         <Text style={styles.headerTitle}>Profile</Text>
 
-        <TouchableOpacity style={styles.headerCircle} activeOpacity={0.8}>
-          <Icon name="bell-o" size={20} color="#c21e1e" />
-        </TouchableOpacity>
+       
       </View>
 
       <ScrollView
@@ -333,6 +328,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    textAlign:"center"
   },
   headerCircle: {
     width: 40,
@@ -352,6 +348,7 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 20,
     fontWeight: "700",
+    textAlign:"center"
   },
 
   scroll: { flex: 1 },
