@@ -33,6 +33,7 @@ import UserMessage from "./UserMessage";
 
 import Icon from "react-native-vector-icons/Feather";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { showInfoToast } from "../utils/showToast";
 
 const { width } = Dimensions.get("window");
 const CARD_WIDTH = (width - 52) / 4;
@@ -205,35 +206,45 @@ const SiteLayout = ({
     }
   }, [navigation]);
 
-  const handleLogout = async () => {
-    try {
-      await myAxios.get(
-        `${LOGOUT_END_POINT}?uuid=${uuid}&roleName=${roleName}&type=USER`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
+  // const handleLogout = async () => {
+  //   try {
+  //     await myAxios.get(
+  //       `${LOGOUT_END_POINT}?uuid=${uuid}&roleName=${roleName}&type=USER`,
+  //       {
+  //         headers: { Authorization: `Bearer ${token}` },
+  //       }
+  //     );
+
+  //     // Clear stored visitor details on logout
+  //     await clearUserDetails();
+  //     setStoredUser({
+  //       mobileNumber: "",
+  //       email: "",
+  //       visitorName: "",
+  //       dob: "",
+  //       gender: "",
+  //     });
+
+  //     dispatch(logOut());
+  //     setLogoutVisible(false);
+  //     setProfileMenuVisible(false);
+  //     dispatch(hideModal());
+  //     navigation?.reset?.({
+  //       index: 0,
+  //       routes: [{ name: "Login" }],
+  //     });
+  //   } catch (e) {}
+  // };
+
+  const handleLogout =async () => {
+    
+          await storageRemove(USER_DETAILS_KEY);
+          if (navigation?.reset) {
+            navigation.reset({ index: 0, routes: [{ name: "Login" }] });
+          } else if (navigation?.navigate) {
+            navigation.navigate("Login");
+          }
         }
-      );
-
-      // Clear stored visitor details on logout
-      await clearUserDetails();
-      setStoredUser({
-        mobileNumber: "",
-        email: "",
-        visitorName: "",
-        dob: "",
-        gender: "",
-      });
-
-      dispatch(logOut());
-      setLogoutVisible(false);
-      setProfileMenuVisible(false);
-      dispatch(hideModal());
-      navigation?.reset?.({
-        index: 0,
-        routes: [{ name: "Login" }],
-      });
-    } catch (e) {}
-  };
 
   /* ── Hardware back button -> logout popup ── */
   useEffect(() => {
