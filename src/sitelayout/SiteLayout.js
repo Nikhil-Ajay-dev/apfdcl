@@ -13,6 +13,7 @@ import {
   BackHandler,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import { useDispatch, useSelector } from "react-redux";
 import {
   hideLoader,
@@ -236,15 +237,14 @@ const SiteLayout = ({
   //   } catch (e) {}
   // };
 
-  const handleLogout =async () => {
-    
-          await storageRemove(USER_DETAILS_KEY);
-          if (navigation?.reset) {
-            navigation.reset({ index: 0, routes: [{ name: "Login" }] });
-          } else if (navigation?.navigate) {
-            navigation.navigate("Login");
-          }
-        }
+  const handleLogout = async () => {
+    await storageRemove(USER_DETAILS_KEY);
+    if (navigation?.reset) {
+      navigation.reset({ index: 0, routes: [{ name: "Login" }] });
+    } else if (navigation?.navigate) {
+      navigation.navigate("Login");
+    }
+  };
 
   /* ── Hardware back button -> logout popup ── */
   useEffect(() => {
@@ -396,221 +396,235 @@ const SiteLayout = ({
     <SafeAreaView style={styles.safeArea}>
       <StatusBar backgroundColor="#eaf4ff" barStyle="dark-content" />
 
-      <View style={styles.container}>
-        {/* ================= TOP PROFILE HEADER ================= */}
-        <View style={styles.topHeader}>
-          <View style={styles.topHeaderCopy}>
-            <Text style={styles.hiText}>Hi {displayName}</Text>
-            <Text style={styles.welcomeTitle}>
-              Andhra Pradesh Development Corporation Limited
-            </Text>
+      {/* ================= GRADIENT BACKGROUND ================= */}
+      <LinearGradient
+        colors={["#d4f5e0", "#ffffff", "#ffffff", "#ffffff"]}
+        locations={[0, 0.28, 0.55, 1]}
+        start={{ x: 1, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        style={styles.gradientBg}
+      >
+        <View style={styles.container}>
+          {/* ================= TOP PROFILE HEADER ================= */}
+          <View style={styles.topHeader}>
+            <View style={styles.topHeaderCopy}>
+              <Text style={styles.hiText}>Hi {displayName}</Text>
+              <Text style={styles.welcomeTitle}>
+                Andhra Pradesh Development Corporation Limited
+              </Text>
+            </View>
           </View>
-        </View>
 
-        {/* PROFILE MENU */}
-        {profileMenuVisible && (
-          <View style={styles.profileMenu}>
-            <TouchableOpacity
-              style={styles.profileMenuItem}
-              onPress={() =>
-                dispatch(
-                  showModal(
-                    <View>
-                      <Text style={styles.modalTitle}>Profile Details</Text>
-                      <Image source={profileSource} style={styles.modalImage} />
-                      <Text style={styles.profileText}>
-                        USER ID : {userId || "-"}
-                      </Text>
-                      <Text style={styles.profileText}>
-                        Name : {storedUser.visitorName || username || "-"}
-                      </Text>
-                      <Text style={styles.profileText}>
-                        Mobile : {storedUser.mobileNumber || "-"}
-                      </Text>
-                      <Text style={styles.profileText}>
-                        Email : {storedUser.email || "-"}
-                      </Text>
-                      <Text style={styles.profileText}>
-                        Date of Birth : {storedUser.dob || "-"}
-                      </Text>
-                      <Text style={styles.profileText}>
-                        Gender : {storedUser.gender || "-"}
-                      </Text>
-                      <Text style={styles.profileText}>
-                        Role : {roleName || "-"}
-                      </Text>
-                      <Text style={styles.profileText}>
-                        Last Login : {formatSimpleHtmlText(lastLoginTime)}
-                      </Text>
-                      <Text style={styles.profileText}>
-                        Last Logout : {formatSimpleHtmlText(lastLogoutTime)}
-                      </Text>
-                      <Text style={styles.profileText}>
-                        Last Failure Attempt :{" "}
-                        {formatSimpleHtmlText(lastFailureAttemptTime)}
-                      </Text>
-                      {!!loginLocation && roleId === 1 && (
-                        <Text style={styles.profileText}>
-                          Login Location : {loginLocation}
-                        </Text>
-                      )}
-                    </View>
-                  )
-                )
-              }
-            >
-              <Icon name="user" size={18} color="#111827" />
-              <Text style={styles.profileMenuText}>Profile</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.profileMenuItem}
-              onPress={openLogoutPopup}
-            >
-              <Icon name="log-out" size={18} color="#DC2626" />
-              <Text style={styles.logoutText}>Logout</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        <UserMessage />
-
-        {/* ================= MIDDLE CHILD SCREEN ================= */}
-        <ScrollView
-          style={styles.body}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.bodyContent}
-        >
-          {servicesVisible && (
-            <View style={styles.servicesDrawer}>
-              <View style={styles.servicesHeader}>
-                <Text style={styles.servicesTitle}>Services</Text>
-                <TouchableOpacity onPress={() => setServicesVisible(false)}>
-                  <Ionicons name="close" size={22} color="#0F172A" />
-                </TouchableOpacity>
-              </View>
-
-              {(selectedParent || selectedChild) && (
-                <TouchableOpacity
-                  style={styles.backBtn}
-                  onPress={selectedChild ? goBackToChildren : goBackToParents}
-                >
-                  <Ionicons name="arrow-back" size={18} color="#fff" />
-                  <Text style={styles.backBtnText}>{getBackButtonText()}</Text>
-                </TouchableOpacity>
-              )}
-
-              {!selectedParent && (
-                <View style={styles.parentGrid}>
-                  {parents.map((parent, index) => {
-                    const bg = parentColors[index % parentColors.length];
-                    const hasChildren =
-                      parent.childs && parent.childs.length > 0;
-
-                    return (
-                      <TouchableOpacity
-                        key={index}
-                        style={[styles.parentCard, { backgroundColor: bg }]}
-                        onPress={() => handleParentPress(parent)}
-                        activeOpacity={0.85}
-                      >
-                        <View style={styles.parentIconWrap}>
-                          <Icon
-                            name={getIconName(parent.menuitemname)}
-                            size={18}
-                            color="#fff"
-                          />
-                        </View>
-                        <Text style={styles.parentCardText} numberOfLines={2}>
-                          {parent.menuitemname}
-                        </Text>
-                        {hasChildren && (
-                          <View style={styles.countBadge}>
-                            <Text style={styles.countBadgeText}>
-                              {parent.childs.length}
-                            </Text>
-                          </View>
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              )}
-
-              {selectedParent && !selectedChild && (
-                <>
-                  <View style={styles.parentHeaderCard}>
-                    <Text style={styles.parentHeaderText}>
-                      {selectedParent.menuitemname}
-                    </Text>
-                  </View>
-                  <View style={styles.childrenGrid}>
-                    {selectedParent?.childs?.map((child, index) => (
-                      <TouchableOpacity
-                        key={index}
-                        style={styles.childCard}
-                        onPress={() => handleChildPress(child)}
-                        activeOpacity={0.85}
-                      >
-                        <View style={styles.childLeft}>
-                          <View style={styles.childIcon}>
-                            <Ionicons
-                              name="chevron-forward"
-                              size={16}
-                              color="#4F46E5"
-                            />
-                          </View>
-                          <Text style={styles.childText} numberOfLines={2}>
-                            {child.menuitemname_c}
-                          </Text>
-                        </View>
-                        <Ionicons
-                          name="open-outline"
-                          size={18}
-                          color="#94A3B8"
+          {/* PROFILE MENU */}
+          {profileMenuVisible && (
+            <View style={styles.profileMenu}>
+              <TouchableOpacity
+                style={styles.profileMenuItem}
+                onPress={() =>
+                  dispatch(
+                    showModal(
+                      <View>
+                        <Text style={styles.modalTitle}>Profile Details</Text>
+                        <Image
+                          source={profileSource}
+                          style={styles.modalImage}
                         />
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                </>
-              )}
+                        <Text style={styles.profileText}>
+                          USER ID : {userId || "-"}
+                        </Text>
+                        <Text style={styles.profileText}>
+                          Name : {storedUser.visitorName || username || "-"}
+                        </Text>
+                        <Text style={styles.profileText}>
+                          Mobile : {storedUser.mobileNumber || "-"}
+                        </Text>
+                        <Text style={styles.profileText}>
+                          Email : {storedUser.email || "-"}
+                        </Text>
+                        <Text style={styles.profileText}>
+                          Date of Birth : {storedUser.dob || "-"}
+                        </Text>
+                        <Text style={styles.profileText}>
+                          Gender : {storedUser.gender || "-"}
+                        </Text>
+                        <Text style={styles.profileText}>
+                          Role : {roleName || "-"}
+                        </Text>
+                        <Text style={styles.profileText}>
+                          Last Login : {formatSimpleHtmlText(lastLoginTime)}
+                        </Text>
+                        <Text style={styles.profileText}>
+                          Last Logout : {formatSimpleHtmlText(lastLogoutTime)}
+                        </Text>
+                        <Text style={styles.profileText}>
+                          Last Failure Attempt :{" "}
+                          {formatSimpleHtmlText(lastFailureAttemptTime)}
+                        </Text>
+                        {!!loginLocation && roleId === 1 && (
+                          <Text style={styles.profileText}>
+                            Login Location : {loginLocation}
+                          </Text>
+                        )}
+                      </View>
+                    )
+                  )
+                }
+              >
+                <Icon name="user" size={18} color="#111827" />
+                <Text style={styles.profileMenuText}>Profile</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.profileMenuItem}
+                onPress={openLogoutPopup}
+              >
+                <Icon name="log-out" size={18} color="#DC2626" />
+                <Text style={styles.logoutText}>Logout</Text>
+              </TouchableOpacity>
             </View>
           )}
 
-          <View style={styles.childrenWrapper}>{children}</View>
-        </ScrollView>
+          <UserMessage />
 
-        {/* ================= BOTTOM RED NAVIGATION ================= */}
-        <View style={styles.bottomNav}>
-          {BOTTOM_TABS.map((tab) => {
-            const active =
-              (currentScreenName === "SunkaramettaBooking" ||
-                currentScreenName === "TicketBooking" ||
-                currentScreenName === "HOME") &&
-              tab.id === "Home";
+          {/* ================= MIDDLE CHILD SCREEN ================= */}
+          <ScrollView
+            style={styles.body}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.bodyContent}
+          >
+            {servicesVisible && (
+              <View style={styles.servicesDrawer}>
+                <View style={styles.servicesHeader}>
+                  <Text style={styles.servicesTitle}>Services</Text>
+                  <TouchableOpacity onPress={() => setServicesVisible(false)}>
+                    <Ionicons name="close" size={22} color="#0F172A" />
+                  </TouchableOpacity>
+                </View>
 
-            return (
-              <TouchableOpacity
-                key={tab.id}
-                style={styles.navItem}
-                activeOpacity={0.8}
-                onPress={() => handleBottomTabPress(tab.id)}
-              >
-                <Ionicons
-                  name={tab.icon}
-                  size={26}
-                  color={active ? "#ffffff" : "#ffe4e6"}
-                />
-                <Text
-                  style={[styles.navLabel, active && styles.navLabelActive]}
+                {(selectedParent || selectedChild) && (
+                  <TouchableOpacity
+                    style={styles.backBtn}
+                    onPress={
+                      selectedChild ? goBackToChildren : goBackToParents
+                    }
+                  >
+                    <Ionicons name="arrow-back" size={18} color="#fff" />
+                    <Text style={styles.backBtnText}>{getBackButtonText()}</Text>
+                  </TouchableOpacity>
+                )}
+
+                {!selectedParent && (
+                  <View style={styles.parentGrid}>
+                    {parents.map((parent, index) => {
+                      const bg = parentColors[index % parentColors.length];
+                      const hasChildren =
+                        parent.childs && parent.childs.length > 0;
+
+                      return (
+                        <TouchableOpacity
+                          key={index}
+                          style={[styles.parentCard, { backgroundColor: bg }]}
+                          onPress={() => handleParentPress(parent)}
+                          activeOpacity={0.85}
+                        >
+                          <View style={styles.parentIconWrap}>
+                            <Icon
+                              name={getIconName(parent.menuitemname)}
+                              size={18}
+                              color="#fff"
+                            />
+                          </View>
+                          <Text style={styles.parentCardText} numberOfLines={2}>
+                            {parent.menuitemname}
+                          </Text>
+                          {hasChildren && (
+                            <View style={styles.countBadge}>
+                              <Text style={styles.countBadgeText}>
+                                {parent.childs.length}
+                              </Text>
+                            </View>
+                          )}
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                )}
+
+                {selectedParent && !selectedChild && (
+                  <>
+                    <View style={styles.parentHeaderCard}>
+                      <Text style={styles.parentHeaderText}>
+                        {selectedParent.menuitemname}
+                      </Text>
+                    </View>
+                    <View style={styles.childrenGrid}>
+                      {selectedParent?.childs?.map((child, index) => (
+                        <TouchableOpacity
+                          key={index}
+                          style={styles.childCard}
+                          onPress={() => handleChildPress(child)}
+                          activeOpacity={0.85}
+                        >
+                          <View style={styles.childLeft}>
+                            <View style={styles.childIcon}>
+                              <Ionicons
+                                name="chevron-forward"
+                                size={16}
+                                color="#4F46E5"
+                              />
+                            </View>
+                            <Text style={styles.childText} numberOfLines={2}>
+                              {child.menuitemname_c}
+                            </Text>
+                          </View>
+                          <Ionicons
+                            name="open-outline"
+                            size={18}
+                            color="#94A3B8"
+                          />
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </>
+                )}
+              </View>
+            )}
+
+            <View style={styles.childrenWrapper}>{children}</View>
+          </ScrollView>
+
+          {/* ================= BOTTOM RED NAVIGATION ================= */}
+          <View style={styles.bottomNav}>
+            {BOTTOM_TABS.map((tab) => {
+              const active =
+                (currentScreenName === "SunkaramettaBooking" ||
+                  currentScreenName === "TicketBooking" ||
+                  currentScreenName === "HOME") &&
+                tab.id === "Home";
+
+              return (
+                <TouchableOpacity
+                  key={tab.id}
+                  style={styles.navItem}
+                  activeOpacity={0.8}
+                  onPress={() => handleBottomTabPress(tab.id)}
                 >
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+                  <Ionicons
+                    name={tab.icon}
+                    size={26}
+                    color={active ? "#ffffff" : "#ffe4e6"}
+                  />
+                  <Text
+                    style={[styles.navLabel, active && styles.navLabelActive]}
+                  >
+                    {tab.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         </View>
-      </View>
+      </LinearGradient>
 
       {/* LOGOUT CONFIRMATION MODAL */}
       <Modal
@@ -653,9 +667,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "whitesmoke",
   },
+  gradientBg: {
+    flex: 1,
+  },
   container: {
     flex: 1,
-    backgroundColor: "white",
+    backgroundColor: "transparent",
   },
 
   /* TOP PROFILE HEADER */
@@ -665,7 +682,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: Platform.OS === "android" ? 14 : 8,
     paddingBottom: 14,
-    backgroundColor: "whitesmoke",
+    backgroundColor: "transparent",
     gap: 10,
   },
   topLogo: {
