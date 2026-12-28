@@ -267,7 +267,7 @@ export default function Home({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#ffffff" },
+  screen: { flex: 1, },
   scrollContent: { paddingBottom: 28 },
 
   /* GREETING HEADER */

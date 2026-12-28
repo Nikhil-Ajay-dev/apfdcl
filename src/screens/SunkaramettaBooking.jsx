@@ -2044,7 +2044,7 @@ export default SunkaramettaPublicTicketing;
    Styles
    ============================================================ */
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#ffffff" },
+  screen: { flex: 1, },
   bookingScroll: { flex: 1 },
   scrollContent: { paddingBottom: 40 },
 

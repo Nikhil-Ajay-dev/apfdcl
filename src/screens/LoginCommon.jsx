@@ -125,7 +125,7 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
   // ── expo-video player ──
   const player = useVideoPlayer(bgVideo, (player) => {
     player.loop = true;
-    player.muted = false;
+    player.muted = true;
     player.play();
   });
 
@@ -634,6 +634,7 @@ const styles = StyleSheet.create({
   headerSection: {
     alignItems: "center",
     marginBottom: 24,
+    marginTop:120
   },
 
   loginLogo: { width: "82%", height: 150, marginBottom: 18 },
@@ -642,7 +643,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
 
-  fieldBlock: { marginBottom: 18 },
+  fieldBlock: { marginBottom: 5 },
 
   inputWrapper: {
     height: 54,
@@ -677,7 +678,7 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 8,
+    marginTop: 2,
     flexDirection: "row",
     shadowColor: "#006b15",
     shadowOffset: { width: 0, height: 4 },

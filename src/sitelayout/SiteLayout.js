@@ -32,7 +32,7 @@ import UserMessage from "./UserMessage";
 
 import Icon from "react-native-vector-icons/Feather";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-// import apfdcllogo from "../assets/apfdcllogo.png";
+// import apfdcllogo from "../assets/bg.png";
 
 const { width } = Dimensions.get("window");
 const CARD_WIDTH = (width - 52) / 4;
@@ -295,8 +295,9 @@ const SiteLayout = ({
   };
 
   const handleBottomTabPress = (tabId) => {
-    if (tabId === "Menu") {
-      setServicesVisible(true);
+    if (tabId === "Contact") {
+      setServicesVisible(false);
+      navigation?.navigate?.("Contact");
       return;
     }
     if (tabId === "Home") {
@@ -312,7 +313,8 @@ const SiteLayout = ({
       return;
     }
     if (tabId === "Profile") {
-      setProfileMenuVisible((v) => !v);
+       setServicesVisible(false);
+      navigation?.navigate?.("Profile");
       return;
     }
   };
@@ -321,8 +323,7 @@ const SiteLayout = ({
     { id: "Home", label: "Home", icon: "home-outline" },
     { id: "MyBookings", label: "My Bookings", icon: "ticket-outline" },
     { id: "Profile", label: "Profile", icon: "person-outline" },
-    { id: "Menu", label: "Menu", icon: "menu-outline" },
-  ];
+{ id: "Contact", label: "Contact", icon: "person-circle-outline" },  ];
 
   const isChildSelected = !!selectedChild;
   const isParentSelected = !!selectedParent && !selectedChild;
@@ -337,39 +338,14 @@ const SiteLayout = ({
     <SafeAreaView style={styles.safeArea}>
       <StatusBar backgroundColor="#eaf4ff" barStyle="dark-content" />
 
+      
+
       <View style={styles.container}>
         {/* ================= TOP PROFILE HEADER ================= */}
         <View style={styles.topHeader}>
           <View style={styles.topHeaderCopy}>
             <Text style={styles.hiText}>Hi {displayName}</Text>
-            <Text style={styles.welcomeTitle}>Welcome to APFDCL</Text>
-            <Text style={styles.welcomeSubtitle}>
-             Andhra Pradesh Development Corporation Limited
-            </Text>
-          </View>
-
-          <View style={styles.topActions}>
-            <TouchableOpacity
-              style={styles.roundActionBtn}
-              activeOpacity={0.8}
-              accessibilityLabel="Change language"
-            >
-              <Text style={styles.langPrimary}>A</Text>
-              <Text style={styles.langSecondary}>अ</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.roundActionBtn}
-              activeOpacity={0.8}
-              accessibilityLabel="Notifications"
-            >
-              <Ionicons
-                name="notifications-outline"
-                size={22}
-                color="#374151"
-              />
-              <View style={styles.bellDot} />
-            </TouchableOpacity>
+            <Text style={styles.welcomeTitle}>Andhra Pradesh Development Corporation Limited</Text>
           </View>
         </View>
 
@@ -614,11 +590,11 @@ export default SiteLayout;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#eaf4ff",
+    backgroundColor: "whitesmoke",
   },
   container: {
     flex: 1,
-    backgroundColor: "#ffffff",
+    backgroundColor: "white",
   },
 
   /* TOP PROFILE HEADER */
@@ -628,7 +604,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: Platform.OS === "android" ? 14 : 8,
     paddingBottom: 14,
-    backgroundColor: "#eaf4ff",
+    backgroundColor: "whitesmoke",
     gap: 10,
   },
   topLogo: {
@@ -647,7 +623,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   welcomeTitle: {
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: "800",
     color: "#b91c1c",
     marginTop: 2,

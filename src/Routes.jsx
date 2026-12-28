@@ -10,6 +10,9 @@ import LoginCommon from "./screens/LoginCommon";
 import Home from "./screens/Home";
 import SunkaramettaBooking from "./screens/SunkaramettaBooking";
 import SiteLayout from "./sitelayout/SiteLayout";
+import ProfileScreen from "./screens/Profile";
+import Mybookings from "./screens/Mybookings";
+import Contacts from "./screens/Contacts";
 
 const Stack = createNativeStackNavigator();
 
@@ -22,7 +25,7 @@ const Routes = () => {
             <ModalPopup />
             <Overlay />
             <Stack.Navigator
-              initialRouteName="Login"
+              initialRouteName="Home"
               screenOptions={{ headerShown: false }}
             >
               <Stack.Screen name="Login" component={LoginCommon} />
@@ -47,6 +50,37 @@ const Routes = () => {
                     currentScreenName="SunkaramettaBooking"
                   >
                     <SunkaramettaBooking {...props} />
+                  </SiteLayout>
+                )}
+              </Stack.Screen>
+               <Stack.Screen name="Profile">
+                {(props) => (
+                  <SiteLayout
+                    navigation={props.navigation}
+                    currentScreenName="Profile"
+                  >
+                    <ProfileScreen {...props} />
+                  </SiteLayout>
+                )}
+              </Stack.Screen>
+              <Stack.Screen name="MyBookings">
+                {(props) => (
+                  <SiteLayout
+                    navigation={props.navigation}
+                    currentScreenName="MyBookings"
+                  >
+                    <Mybookings {...props} />
+                  </SiteLayout>
+                )}
+              </Stack.Screen>
+
+               <Stack.Screen name="Contact">
+                {(props) => (
+                  <SiteLayout
+                    navigation={props.navigation}
+                    currentScreenName="Contact"
+                  >
+                    <Contacts {...props} />
                   </SiteLayout>
                 )}
               </Stack.Screen>
