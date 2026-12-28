@@ -25,6 +25,7 @@
     "react-native-screens": "~4.30.1",
     "react-native-sprinkle-toast": "^1.0.2",
     "react-native-thermal-receipt-printer-image-qr": "^0.1.12",
+    "react-native-webview": "^14.0.1",
     "react-redux": "^9.3.3",
     "react-timer-hook": "^4.0.9",
     "redux-persist": "^6.0.0",

@@ -15,7 +15,8 @@ import SiteLayout from "./sitelayout/SiteLayout";
 import ProfileScreen from "./screens/Profile";
 import Mybookings from "./screens/Mybookings";
 import Contacts from "./screens/Contacts";
-import { hasStoredLogin } from "./utils/checkSession"; // NEW
+import WebViewScreen from "./screens/WebViewScreen";
+import { hasStoredLogin } from "./utils/checkSession";
 
 const Stack = createNativeStackNavigator();
 
@@ -29,7 +30,6 @@ const Routes = () => {
     })();
   }, []);
 
-  // Wait until we know where to start — avoids a flash of the wrong screen
   if (!initialRoute) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -46,45 +46,67 @@ const Routes = () => {
             <ModalPopup />
             <Overlay />
             <Stack.Navigator
-              initialRouteName={initialRoute}   // ← dynamic
+              initialRouteName={initialRoute}
               screenOptions={{ headerShown: false }}
             >
               <Stack.Screen name="Login" component={LoginCommon} />
               <Stack.Screen name="Home">
                 {(props) => (
-                  <SiteLayout navigation={props.navigation} currentScreenName="Home">
+                  <SiteLayout
+                    navigation={props.navigation}
+                    currentScreenName="Home"
+                  >
                     <Home {...props} />
                   </SiteLayout>
                 )}
               </Stack.Screen>
               <Stack.Screen name="SunkaramettaBooking">
                 {(props) => (
-                  <SiteLayout navigation={props.navigation} currentScreenName="SunkaramettaBooking">
+                  <SiteLayout
+                    navigation={props.navigation}
+                    currentScreenName="SunkaramettaBooking"
+                  >
                     <SunkaramettaBooking {...props} />
                   </SiteLayout>
                 )}
               </Stack.Screen>
               <Stack.Screen name="Profile">
                 {(props) => (
-                  <SiteLayout navigation={props.navigation} currentScreenName="Profile">
+                  <SiteLayout
+                    navigation={props.navigation}
+                    currentScreenName="Profile"
+                  >
                     <ProfileScreen {...props} />
                   </SiteLayout>
                 )}
               </Stack.Screen>
               <Stack.Screen name="MyBookings">
                 {(props) => (
-                  <SiteLayout navigation={props.navigation} currentScreenName="MyBookings">
+                  <SiteLayout
+                    navigation={props.navigation}
+                    currentScreenName="MyBookings"
+                  >
                     <Mybookings {...props} />
                   </SiteLayout>
                 )}
               </Stack.Screen>
               <Stack.Screen name="Contact">
                 {(props) => (
-                  <SiteLayout navigation={props.navigation} currentScreenName="Contact">
+                  <SiteLayout
+                    navigation={props.navigation}
+                    currentScreenName="Contact"
+                  >
                     <Contacts {...props} />
                   </SiteLayout>
                 )}
               </Stack.Screen>
+
+              {/* WebView rendered full-screen so it takes entire height */}
+              <Stack.Screen
+                name="WebViewScreen"
+                component={WebViewScreen}
+                options={{ animation: 'slide_from_right' }}
+              />
             </Stack.Navigator>
           </NavigationContainer>
         </ToastProvider>
