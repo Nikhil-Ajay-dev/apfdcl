@@ -15,6 +15,7 @@ import {
   Modal,
   Linking,
 } from "react-native";
+import { useVideoPlayer, VideoView } from "expo-video";
 import { Ionicons } from "@expo/vector-icons";
 import {
   commonAPICall,
@@ -37,6 +38,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ErrorMessage, useFormik } from "formik";
 import * as Yup from "yup";
 import apfdcllogo from "../../assets/apfdcllogo.png";
+import bgVideo from "../../assets/videoplayback.mp4";
 
 const { width } = Dimensions.get("window");
 
@@ -73,6 +75,13 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
   });
 
   const dispatch = useDispatch();
+
+  // ── expo-video player ──
+  const player = useVideoPlayer(bgVideo, (player) => {
+    player.loop = true;
+    player.muted = false;
+    player.play();
+  });
 
   const encodeBase64 = (value) => {
     try {
@@ -232,7 +241,17 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fffef0" />
+      <StatusBar barStyle="light-content" backgroundColor="#000" />
+
+      {/* ── Background Video (expo-video) ── */}
+      <VideoView
+        style={styles.backgroundVideo}
+        player={player}
+        contentFit="cover"
+        nativeControls={false}
+      />
+      {/* ── Dark overlay so the card stays readable ── */}
+      <View style={styles.videoOverlay} />
 
       <KeyboardAvoidingView
         style={styles.flexOne}
@@ -250,10 +269,10 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
           <View style={styles.card}>
             <View style={styles.headerSection}>
               <Image source={apfdcllogo} style={styles.loginLogo} resizeMode="contain" />
-              <Text style={styles.title}>Login</Text>
-              <Text style={styles.subtitle}>
+              {/* <Text style={styles.title}>Login</Text> */}
+              {/* <Text style={styles.subtitle}>
                 Sign in with your username and password
-              </Text>
+              </Text> */}
             </View>
 
             {/* Form Section */}
@@ -294,7 +313,7 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
                 ) : null}
               </View>
 
-              {/* PASSWORD */}
+              {/* PASSWORD
               <View style={styles.fieldBlock}>
                 <View
                   style={[
@@ -338,7 +357,7 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
                 ) : null}
               </View>
 
-              {/* CAPTCHA */}
+              CAPTCHA
               <View style={styles.fieldBlock}>
                 <View style={styles.captchaRow}>
                   <View
@@ -385,7 +404,7 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
                 {errors.deptCaptcha ? (
                   <Text style={styles.errorText}>{errors.deptCaptcha}</Text>
                 ) : null}
-              </View>
+              </View> */}
 
               {/* LOGIN BUTTON */}
               <TouchableOpacity
@@ -423,11 +442,6 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
   );
 };
 
-// ─────────────────────────────────────────────────────────────
-// REGISTRATION FORM (Unchanged)
-// ─────────────────────────────────────────────────────────────
-
-
 export default LoginCommon;
 
 // ─────────────────────────────────────────────────────────────
@@ -436,7 +450,27 @@ export default LoginCommon;
 const styles = StyleSheet.create({
   flexOne: { flex: 1 },
 
-  screen: { flex: 1, backgroundColor: "#fffef0" },
+  screen: { flex: 1, backgroundColor: "#000" },
+
+  // ── Video background ──
+  backgroundVideo: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: "100%",
+    height: "100%",
+  },
+
+  videoOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    // backgroundColor: "rgba(12, 38, 26, 0.55)",
+  },
 
   submitButtonText: { color: "white" },
 
@@ -539,9 +573,9 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(45, 106, 79, 0.3)",
   },
 
-  // 🌿 Card
+  // 🌿 Card — semi-transparent so the video peeks through softly
   card: {
-    backgroundColor: "#fffef0",
+    backgroundColor: "transparent",
     borderRadius: 22,
     paddingHorizontal: 20,
     paddingTop: 18,
@@ -608,14 +642,14 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     textAlign: "left",
     alignSelf: "stretch",
-    color: "#111827",
+    color: "white",
     marginBottom: 8,
     letterSpacing: 0.3,
   },
 
   subtitle: {
     fontSize: 15,
-    color: "#374151",
+    color: "white",
     textAlign: "left",
     alignSelf: "stretch",
     lineHeight: 22,
