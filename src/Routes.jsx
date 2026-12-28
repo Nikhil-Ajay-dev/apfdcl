@@ -1,7 +1,9 @@
+import React, { useEffect, useState } from "react";
 import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";
 import { ToastProvider } from "react-native-sprinkle-toast";
 import { NavigationContainer } from "@react-navigation/native";
+import { View, ActivityIndicator } from "react-native";
 import ModalPopup from "./sitelayout/ModalPopup";
 import Overlay from "./sitelayout/Overlay";
 import { persistedStore, store } from "./reducers/allReducers";
@@ -13,10 +15,29 @@ import SiteLayout from "./sitelayout/SiteLayout";
 import ProfileScreen from "./screens/Profile";
 import Mybookings from "./screens/Mybookings";
 import Contacts from "./screens/Contacts";
+import { hasStoredLogin } from "./utils/checkSession"; // NEW
 
 const Stack = createNativeStackNavigator();
 
 const Routes = () => {
+  const [initialRoute, setInitialRoute] = useState(null);
+
+  useEffect(() => {
+    (async () => {
+      const loggedIn = await hasStoredLogin();
+      setInitialRoute(loggedIn ? "Home" : "Login");
+    })();
+  }, []);
+
+  // Wait until we know where to start — avoids a flash of the wrong screen
+  if (!initialRoute) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" color="#1b4332" />
+      </View>
+    );
+  }
+
   return (
     <Provider store={store}>
       <PersistGate loading={null} persistor={persistedStore}>
@@ -25,61 +46,41 @@ const Routes = () => {
             <ModalPopup />
             <Overlay />
             <Stack.Navigator
-              initialRouteName="Home"
+              initialRouteName={initialRoute}   // ← dynamic
               screenOptions={{ headerShown: false }}
             >
               <Stack.Screen name="Login" component={LoginCommon} />
-              {/* <Stack.Screen name="HomePage" component={HomePage} /> */}
-              {/* <Stack.Screen name="Home" component={Home} /> */}
               <Stack.Screen name="Home">
                 {(props) => (
-                  <SiteLayout
-                    navigation={props.navigation}
-                    currentScreenName="Home"
-                  >
+                  <SiteLayout navigation={props.navigation} currentScreenName="Home">
                     <Home {...props} />
                   </SiteLayout>
                 )}
               </Stack.Screen>
-
-              {/* Sunkarametta booking wrapped in SiteLayout */}
               <Stack.Screen name="SunkaramettaBooking">
                 {(props) => (
-                  <SiteLayout
-                    navigation={props.navigation}
-                    currentScreenName="SunkaramettaBooking"
-                  >
+                  <SiteLayout navigation={props.navigation} currentScreenName="SunkaramettaBooking">
                     <SunkaramettaBooking {...props} />
                   </SiteLayout>
                 )}
               </Stack.Screen>
-               <Stack.Screen name="Profile">
+              <Stack.Screen name="Profile">
                 {(props) => (
-                  <SiteLayout
-                    navigation={props.navigation}
-                    currentScreenName="Profile"
-                  >
+                  <SiteLayout navigation={props.navigation} currentScreenName="Profile">
                     <ProfileScreen {...props} />
                   </SiteLayout>
                 )}
               </Stack.Screen>
               <Stack.Screen name="MyBookings">
                 {(props) => (
-                  <SiteLayout
-                    navigation={props.navigation}
-                    currentScreenName="MyBookings"
-                  >
+                  <SiteLayout navigation={props.navigation} currentScreenName="MyBookings">
                     <Mybookings {...props} />
                   </SiteLayout>
                 )}
               </Stack.Screen>
-
-               <Stack.Screen name="Contact">
+              <Stack.Screen name="Contact">
                 {(props) => (
-                  <SiteLayout
-                    navigation={props.navigation}
-                    currentScreenName="Contact"
-                  >
+                  <SiteLayout navigation={props.navigation} currentScreenName="Contact">
                     <Contacts {...props} />
                   </SiteLayout>
                 )}
