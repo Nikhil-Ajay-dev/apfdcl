@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
-  FlatList,
+  SectionList,
   StyleSheet,
   ActivityIndicator,
   TouchableOpacity,
@@ -61,9 +61,6 @@ const Mybookings = ({ navigation }) => {
   const [activeTab, setActiveTab] = useState('all');
   const dispatch = useDispatch();
 
-  // ---- Read mobile number from stored apfdcl_user_details payload ----
-  // Uses the exact same getUserDetails() concept as ProfileScreen.
-  // Returns null if no mobile number is available (no hardcoded fallback).
   const getMobileNumber = useCallback(async () => {
     try {
       const cached = await getUserDetails();
@@ -97,7 +94,6 @@ const Mybookings = ({ navigation }) => {
 
       const mobileNumber = await getMobileNumber();
 
-      // Guard: cannot fetch without a mobile number
       if (!mobileNumber) {
         setData([]);
         setError('Mobile number not found. Please log in again.');
@@ -132,7 +128,6 @@ const Mybookings = ({ navigation }) => {
     fetchBookings(true);
   }, []);
 
-  // Convert raw base64 qrCode into data URI
   const getQrDataUri = (item) => {
     if (!item?.qrCode) return null;
     if (item.qrCode.startsWith('data:image')) return item.qrCode;
@@ -153,6 +148,21 @@ const Mybookings = ({ navigation }) => {
       });
     } catch {
       return dateStr;
+    }
+  };
+
+  // Date key used for grouping (YYYY-MM-DD)
+  const getDateKey = (dateStr) => {
+    if (!dateStr) return 'unknown';
+    try {
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return String(dateStr).split('T')[0];
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    } catch {
+      return String(dateStr).split('T')[0];
     }
   };
 
@@ -195,7 +205,6 @@ const Mybookings = ({ navigation }) => {
     }
   };
 
-  // ---- Determine if a booking is expired based on visit_date + slot_end_time ----
   const isBookingExpired = useCallback((item) => {
     try {
       const visitDate = item?.visit_date;
@@ -222,7 +231,6 @@ const Mybookings = ({ navigation }) => {
     }
   }, []);
 
-  // ---- Categorize bookings ----
   const categorized = useMemo(() => {
     const all = data.map((item) => ({ ...item, _expired: isBookingExpired(item) }));
 
@@ -259,6 +267,42 @@ const Mybookings = ({ navigation }) => {
     if (activeTab === 'expired') return categorized.expired;
     return categorized.all;
   }, [activeTab, categorized]);
+
+  // ---- Group bookings date-wise, latest date on top ----
+  const sections = useMemo(() => {
+    const groups = {};
+
+    visibleData.forEach((item) => {
+      const key = getDateKey(item.visit_date);
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(item);
+    });
+
+    const sortedKeys = Object.keys(groups).sort((a, b) => {
+      // 'unknown' goes to the bottom
+      if (a === 'unknown') return 1;
+      if (b === 'unknown') return -1;
+      // Latest date first
+      return b.localeCompare(a);
+    });
+
+    return sortedKeys.map((key) => {
+      const items = groups[key].slice().sort((a, b) => {
+        // Within the same date, latest payment_time first
+        const ta = a?.payment_time ? new Date(a.payment_time).getTime() : 0;
+        const tb = b?.payment_time ? new Date(b.payment_time).getTime() : 0;
+        return tb - ta;
+      });
+
+      const sample = items[0];
+      const title =
+        key === 'unknown'
+          ? 'Unknown Date'
+          : formatVisitDate(sample?.visit_date);
+
+      return { title, data: items };
+    });
+  }, [visibleData]);
 
   const getStatusConfig = (item) => {
     const bookingStatus = (item.booking_status || '').toUpperCase();
@@ -332,7 +376,6 @@ const Mybookings = ({ navigation }) => {
         ) : null}
 
         <View style={[styles.card, expired && styles.cardExpired]}>
-          {/* Top Section: Info + Small QR Thumbnail */}
           <View style={styles.cardTopRow}>
             <View style={styles.heroWrap}>
               <Image
@@ -376,7 +419,6 @@ const Mybookings = ({ navigation }) => {
               </View>
             </View>
 
-            {/* Small QR Thumbnail */}
             {hasQr ? (
               <TouchableOpacity
                 activeOpacity={0.7}
@@ -393,7 +435,6 @@ const Mybookings = ({ navigation }) => {
             ) : null}
           </View>
 
-          {/* Bottom Status Row */}
           <View style={styles.cardBottomRow}>
             <View
               style={[
@@ -455,7 +496,6 @@ const Mybookings = ({ navigation }) => {
         <Text style={styles.title}>Your Bookings </Text>
       </View>
 
-      {/* Tabs */}
       <View style={styles.tabBar}>
         {TABS.map((tab) => {
           const isActive = activeTab === tab.key;
@@ -480,12 +520,21 @@ const Mybookings = ({ navigation }) => {
         })}
       </View>
 
-      <FlatList
-        data={visibleData}
+      <SectionList
+        sections={sections}
         keyExtractor={(item, index) =>
           String(item.booking_id ?? item.booking_number ?? index)
         }
         renderItem={renderBookingCard}
+        renderSectionHeader={({ section }) => (
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionHeaderText}>{section.title}</Text>
+            <Text style={styles.sectionHeaderCount}>
+              {section.data.length} booking(s)
+            </Text>
+          </View>
+        )}
+        stickySectionHeadersEnabled={false}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -497,7 +546,7 @@ const Mybookings = ({ navigation }) => {
           />
         }
         ListFooterComponent={
-          visibleData.length > 0 ? (
+          sections.length > 0 ? (
             <View style={styles.footerContainer}>
               <Text style={styles.noMoreText}>You have no more bookings</Text>
             </View>
@@ -510,7 +559,6 @@ const Mybookings = ({ navigation }) => {
         }
       />
 
-      {/* Full QR Modal */}
       <Modal
         visible={Boolean(selectedQrBooking)}
         transparent
@@ -632,6 +680,30 @@ const styles = StyleSheet.create({
   },
 
   listContent: { paddingHorizontal: 5, paddingBottom: 40 },
+
+  // ---- Date section header ----
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingTop: 14,
+    paddingBottom: 8,
+    marginTop: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  sectionHeaderText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#1B2437',
+  },
+  sectionHeaderCount: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6B7280',
+  },
+
   bookingBlock: { marginBottom: 16 },
   orderedOnText: {
     fontSize: 12.5,
