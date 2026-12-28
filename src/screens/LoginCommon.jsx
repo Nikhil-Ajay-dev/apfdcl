@@ -30,7 +30,7 @@ import { login } from "../actions";
 import { showErrorToast, showSuccessToast } from "../utils/showToast";
 import React, { useEffect, useRef, useState } from "react";
 import apfdcllogo from "../../assets/apfdmain.png";
-import bgVideo from "../../assets/videoplayback.mp4";
+import bgVideo from "../../assets/videoplayback.mov";
 
 const { width } = Dimensions.get("window");
 
