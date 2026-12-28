@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   Dimensions,
   Image,
@@ -17,8 +17,8 @@ import apfdcllogo from "../../assets/apfdcllogo.png";
 import sunkaraimage from "../../assets/image.png";
 import maredu from "../../assets/maredumilli.png";
 
-
 const { width } = Dimensions.get("window");
+const SLIDE_WIDTH = width - 25;
 const GALLERY_BASE = "https://apfdcl.ap.gov.in/uploads/dashboard/images/gallery/";
 
 /* APFDCL parks (your real destinations) */
@@ -28,8 +28,8 @@ const PARK_DESTINATIONS = [
     title: "Sunkarametta",
     subtitle: "Coffee Trail · Wooden Bridge",
     description: "Discover the coffee trail and forest scenery at Sunkarametta.",
-image: sunkaraimage, 
-   bookingInfo: [
+    image: sunkaraimage,
+    bookingInfo: [
       "Choose a visit date and an available entry slot.",
       "Adult and child ticket rates and slot availability are checked for the selected date.",
       "The Coffee Trail is closed every Tuesday.",
@@ -40,14 +40,13 @@ image: sunkaraimage,
     id: "maredumilli",
     title: "Maredumilli",
     subtitle: "Eco Tourism · Forest Experience",
-    description: "Explore APFDCL’s Maredumilli forest destination.",
-   image: maredu, 
+    description: "Explore APFDCL's Maredumilli forest destination.",
+    image: maredu,
     bookingInfo: [
       "Check the current visit availability before planning your trip.",
       "Applicable ticket categories and rates should be confirmed for your visit date.",
     ],
   },
-  
 ];
 
 /* Carousel slides — using your gallery images */
@@ -64,17 +63,25 @@ const CAROUSEL_SLIDES = [
   },
 ];
 
-
 const BOOKING_TABS = [
   { id: "parks", label: "Parks & Destinations" },
   { id: "Cottagess", label: "Cottages" },
 ];
+
+const AUTO_SLIDE_INTERVAL = 2000; // 3 seconds
+const RESUME_DELAY = 2000; // resume auto-slide 4s after user interaction
 
 export default function Home({ navigation }) {
   const { officerName, username } = useSelector((state) => state.LoginReducer || {});
   const [activeTab, setActiveTab] = useState("parks");
   const [selectedDestination, setSelectedDestination] = useState(null);
   const [activeSlide, setActiveSlide] = useState(0);
+
+  const flatListRef = useRef(null);
+  const activeSlideRef = useRef(0);
+  const autoSlideTimerRef = useRef(null);
+  const resumeTimerRef = useRef(null);
+  const isUserInteractingRef = useRef(false);
 
   const displayName = String(officerName || username || "Visitor").trim().split(/\s+/)[0];
 
@@ -88,22 +95,66 @@ export default function Home({ navigation }) {
 
   const visibleDestinations = activeTab === "parks" ? PARK_DESTINATIONS : [];
 
+  /* ---------- CAROUSEL AUTO-SLIDE ---------- */
+
+  const startAutoSlide = () => {
+    stopAutoSlide();
+    autoSlideTimerRef.current = setInterval(() => {
+      if (isUserInteractingRef.current) return;
+      const next = (activeSlideRef.current + 1) % CAROUSEL_SLIDES.length;
+      activeSlideRef.current = next;
+      setActiveSlide(next);
+      flatListRef.current?.scrollToIndex({ index: next, animated: true });
+    }, AUTO_SLIDE_INTERVAL);
+  };
+
+  const stopAutoSlide = () => {
+    if (autoSlideTimerRef.current) {
+      clearInterval(autoSlideTimerRef.current);
+      autoSlideTimerRef.current = null;
+    }
+  };
+
+  const pauseAndScheduleResume = () => {
+    isUserInteractingRef.current = true;
+    stopAutoSlide();
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = setTimeout(() => {
+      isUserInteractingRef.current = false;
+      startAutoSlide();
+    }, RESUME_DELAY);
+  };
+
+  useEffect(() => {
+    startAutoSlide();
+    return () => {
+      stopAutoSlide();
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    };
+  }, []);
+
   const onCarouselScroll = (event) => {
-    const slideIndex = Math.round(event.nativeEvent.contentOffset.x / (width - 36));
-    setActiveSlide(slideIndex);
+    const slideIndex = Math.round(
+      event.nativeEvent.contentOffset.x / SLIDE_WIDTH
+    );
+    if (slideIndex !== activeSlideRef.current) {
+      activeSlideRef.current = slideIndex;
+      setActiveSlide(slideIndex);
+    }
   };
 
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* GREETING HEADER */}
-       
-
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
         {/* CAROUSEL */}
         <View style={styles.carouselWrap}>
           <FlatList
+            ref={flatListRef}
             data={CAROUSEL_SLIDES}
             horizontal
             pagingEnabled
@@ -111,10 +162,20 @@ export default function Home({ navigation }) {
             onScroll={onCarouselScroll}
             scrollEventThrottle={16}
             keyExtractor={(item) => item.id}
+            getItemLayout={(_, index) => ({
+              length: SLIDE_WIDTH,
+              offset: SLIDE_WIDTH * index,
+              index,
+            })}
+            onScrollBeginDrag={pauseAndScheduleResume}
+            onMomentumScrollEnd={pauseAndScheduleResume}
             renderItem={({ item }) => (
-              <View style={styles.carouselSlide}>
-                <Image source={item.image } style={styles.carouselImage} resizeMode="cover" />
-               
+              <View style={[styles.carouselSlide, { width: SLIDE_WIDTH }]}>
+                <Image
+                  source={item.image}
+                  style={styles.carouselImage}
+                  resizeMode="cover"
+                />
               </View>
             )}
           />
@@ -122,21 +183,23 @@ export default function Home({ navigation }) {
             {CAROUSEL_SLIDES.map((_, i) => (
               <View
                 key={i}
-                style={[styles.dot, i === activeSlide ? styles.dotActive : styles.dotInactive]}
+                style={[
+                  styles.dot,
+                  i === activeSlide ? styles.dotActive : styles.dotInactive,
+                ]}
               />
             ))}
           </View>
         </View>
-
-        {/* UNIFIED PASS SECTION */}
-       
 
         {/* BOOK A TICKET SECTION */}
         <View style={styles.sectionHeader}>
           <View style={[styles.sectionIconBox, { backgroundColor: "#ef873d" }]}>
             <Ionicons name="ticket-outline" size={20} color="#fff" />
           </View>
-          <Text style={styles.sectionTitle}>Book a Ticket for Individual Facility</Text>
+          <Text style={styles.sectionTitle}>
+            Book a Ticket for Individual Facility
+          </Text>
         </View>
 
         {/* PILL TABS */}
@@ -146,11 +209,19 @@ export default function Home({ navigation }) {
             return (
               <TouchableOpacity
                 key={tab.id}
-                style={[styles.pillBtn, active ? styles.pillActive : styles.pillInactive]}
+                style={[
+                  styles.pillBtn,
+                  active ? styles.pillActive : styles.pillInactive,
+                ]}
                 onPress={() => setActiveTab(tab.id)}
                 activeOpacity={0.85}
               >
-                <Text style={[styles.pillText, active ? styles.pillTextActive : styles.pillTextInactive]}>
+                <Text
+                  style={[
+                    styles.pillText,
+                    active ? styles.pillTextActive : styles.pillTextInactive,
+                  ]}
+                >
                   {tab.label}
                 </Text>
               </TouchableOpacity>
@@ -170,10 +241,10 @@ export default function Home({ navigation }) {
               >
                 <View style={styles.parkImageWrap}>
                   <Image
-  source={destination.image}
-  style={styles.parkImage}
-  resizeMode="cover"
-/>
+                    source={destination.image}
+                    style={styles.parkImage}
+                    resizeMode="cover"
+                  />
                 </View>
                 <Text style={styles.parkName} numberOfLines={2}>
                   {destination.title}
@@ -187,21 +258,13 @@ export default function Home({ navigation }) {
         ) : (
           <View style={styles.emptyState}>
             <Ionicons name="business-outline" size={42} color="#c5ccd1" />
-            <Text style={styles.emptyTitle}>No Cottagess available yet</Text>
+            <Text style={styles.emptyTitle}>No Cottages available yet</Text>
             <Text style={styles.emptySubtitle}>
               Cottages destinations will be listed here soon.
             </Text>
           </View>
         )}
 
-        {/* FOOTER NOTE */}
-        {/* <View style={styles.bookingNote}>
-          <Ionicons name="calendar-outline" size={18} color="#087a24" />
-          <Text style={styles.bookingNoteText}>
-            Sunkarametta’s visit dates, entry slots and adult/child rates are date dependent.
-            Check the applicable details before visiting.
-          </Text>
-        </View> */}
         <Text style={styles.footerText}>
           Andhra Pradesh Forest Development Corporation Limited
         </Text>
@@ -228,7 +291,10 @@ export default function Home({ navigation }) {
             <Text style={styles.modalTitle}>{selectedDestination?.title}</Text>
             <Text style={styles.modalSubtitle}>Booking information</Text>
             {selectedDestination?.bookingInfo.map((line, index) => (
-              <View key={`${selectedDestination.id}-${index}`} style={styles.modalInfoRow}>
+              <View
+                key={`${selectedDestination.id}-${index}`}
+                style={styles.modalInfoRow}
+              >
                 <Ionicons name="checkmark-circle" size={18} color="#16823a" />
                 <Text style={styles.modalInfoText}>{line}</Text>
               </View>
@@ -244,7 +310,7 @@ export default function Home({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, },
+  screen: { flex: 1 },
   scrollContent: { paddingBottom: 28 },
 
   /* GREETING HEADER */
@@ -315,12 +381,10 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   carouselSlide: {
-    width: width - 36,
-    // marginHorizontal: 18,
     borderRadius: 30,
     overflow: "hidden",
-    height:200,
-    // backgroundColor: "#dce9dd",
+    height: 200,
+    width:"100%"
   },
   carouselImage: {
     width: "100%",
@@ -366,7 +430,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    marginTop:0,
+    marginTop: 0,
     marginBottom: 12,
   },
   sectionIconBox: {
