@@ -18,6 +18,34 @@ import { commonAPICall, MYBOOKINGS } from '../utils/utils';
 import { useDispatch } from 'react-redux';
 import sunkaraimage from "../../assets/image.png";
 
+/* ============================================================
+   LOCAL STORAGE (same key used by LoginCommon + SiteLayout + Profile)
+   ============================================================ */
+const USER_DETAILS_KEY = "apfdcl_user_details";
+
+const storageGet = async (key) => {
+  try {
+    if (typeof localStorage !== "undefined") {
+      return localStorage.getItem(key);
+    }
+    const AsyncStorage =
+      require("@react-native-async-storage/async-storage").default;
+    return await AsyncStorage.getItem(key);
+  } catch (e) {
+    return null;
+  }
+};
+
+const getUserDetails = async () => {
+  const raw = await storageGet(USER_DETAILS_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return null;
+  }
+};
+
 const TABS = [
   { key: 'all', label: 'All', symbol: '📋' },
   { key: 'active', label: 'Active', symbol: '🟢' },
@@ -33,21 +61,33 @@ const Mybookings = ({ navigation }) => {
   const [activeTab, setActiveTab] = useState('all');
   const dispatch = useDispatch();
 
-  const getMobileNumber = () => {
+  // ---- Read mobile number from stored apfdcl_user_details payload ----
+  // Uses the exact same getUserDetails() concept as ProfileScreen.
+  // Returns null if no mobile number is available (no hardcoded fallback).
+  const getMobileNumber = useCallback(async () => {
     try {
-      if (typeof localStorage !== 'undefined') {
-        return (
-          localStorage.getItem('mobileNumber') ||
-          localStorage.getItem('mobile_number') ||
-          localStorage.getItem('mobile') ||
-          '9493528181'
-        );
-      }
-      return '9493528181';
+      const cached = await getUserDetails();
+      if (!cached || typeof cached !== 'object') return null;
+
+      const mobile =
+        cached.mobileNumber ||
+        cached.mobile_number ||
+        cached.mobile ||
+        cached.phone ||
+        cached.phoneNumber ||
+        cached.MobileNumber ||
+        cached?.user?.mobileNumber ||
+        cached?.user?.mobile_number ||
+        cached?.user?.mobile ||
+        cached?.data?.mobileNumber ||
+        cached?.data?.mobile;
+
+      if (!mobile) return null;
+      return String(mobile);
     } catch (e) {
-      return '9493528181';
+      return null;
     }
-  };
+  }, []);
 
   const fetchBookings = async (isRefresh = false) => {
     try {
@@ -55,7 +95,15 @@ const Mybookings = ({ navigation }) => {
       else setLoading(true);
       setError(null);
 
-      const mobileNumber = getMobileNumber();
+      const mobileNumber = await getMobileNumber();
+
+      // Guard: cannot fetch without a mobile number
+      if (!mobileNumber) {
+        setData([]);
+        setError('Mobile number not found. Please log in again.');
+        return;
+      }
+
       const url = `${MYBOOKINGS}${mobileNumber}`;
       const res = await commonAPICall(url, {}, 'get', dispatch);
 
@@ -77,6 +125,7 @@ const Mybookings = ({ navigation }) => {
 
   useEffect(() => {
     fetchBookings();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const onRefresh = useCallback(() => {
@@ -154,18 +203,14 @@ const Mybookings = ({ navigation }) => {
 
       let endDateTime;
 
-      // Build end datetime from visit_date + slot_end_time
       if (item?.slot_end_time) {
-        // visit_date may be "YYYY-MM-DD" or an ISO string
         const datePart = String(visitDate).split('T')[0];
         endDateTime = new Date(`${datePart}T${item.slot_end_time}`);
         if (isNaN(endDateTime.getTime())) {
-          // fallback: treat slot_end_time as HH:mm
           const [h, m] = String(item.slot_end_time).split(':');
           endDateTime = new Date(`${datePart}T${h}:${m}:00`);
         }
       } else {
-        // No slot time -> consider end of visit day
         const datePart = String(visitDate).split('T')[0];
         endDateTime = new Date(`${datePart}T23:59:59`);
       }
@@ -182,7 +227,6 @@ const Mybookings = ({ navigation }) => {
     const all = data.map((item) => ({ ...item, _expired: isBookingExpired(item) }));
 
     const active = all.filter((item) => {
-      // Cancelled/Refunded should count as expired-ish? Keep them out of active.
       const bs = (item.booking_status || '').toUpperCase();
       const ps = (item.payment_status || '').toUpperCase();
       const es = (item.entry_status || '').toUpperCase();
@@ -332,7 +376,7 @@ const Mybookings = ({ navigation }) => {
               </View>
             </View>
 
-            {/* Small QR Thumbnail (initially visible) */}
+            {/* Small QR Thumbnail */}
             {hasQr ? (
               <TouchableOpacity
                 activeOpacity={0.7}
@@ -552,7 +596,6 @@ const styles = StyleSheet.create({
   backArrow: { fontSize: 30, color: '#1B2437', lineHeight: 32 },
   title: { fontSize: 20, fontWeight: '700', color: '#1B2437' },
 
-  // Tabs
   tabBar: {
     flexDirection: 'row',
     paddingHorizontal: 12,
@@ -721,7 +764,6 @@ const styles = StyleSheet.create({
   footerContainer: { alignItems: 'center', paddingVertical: 24 },
   noMoreText: { fontSize: 14.5, fontWeight: '500', color: '#6B7280' },
 
-  // Modal styles
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.55)',
