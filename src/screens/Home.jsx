@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSelector } from "react-redux";
 import apfdcllogo from "../../assets/apfdcllogo.png";
 import sunkaraimage from "../../assets/image.png";
+import maredu from "../../assets/maredumilli.png";
 
 
 const { width } = Dimensions.get("window");
@@ -40,7 +41,7 @@ image: sunkaraimage,
     title: "Maredumilli",
     subtitle: "Eco Tourism · Forest Experience",
     description: "Explore APFDCL’s Maredumilli forest destination.",
-   image: sunkaraimage, 
+   image: maredu, 
     bookingInfo: [
       "Check the current visit availability before planning your trip.",
       "Applicable ticket categories and rates should be confirmed for your visit date.",
@@ -58,35 +59,11 @@ const CAROUSEL_SLIDES = [
   },
   {
     id: "slide2",
-    image: sunkaraimage,
+    image: maredu,
     title: "ECO TOURISM",
   },
 ];
 
-/* Unified Pass showcase cards — 3 horizontal cards like the mockup */
-const UNIFIED_PASS_OPTIONS = [
-  {
-    id: "all-parks",
-    title: "Unified Pass for All APFDCL Facilities",
-    subtitle: "(Parks & Destinations)",
-    image: `${GALLERY_BASE}5.jpg`,
-    accent: "#0b6b2c",
-  },
-  {
-    id: "parks-kailasagiri",
-    title: "Unified Pass for Parks & Kailasagiri",
-    subtitle: "",
-    image: `${GALLERY_BASE}Eucalyptus.jpeg`,
-    accent: "#1565c0",
-  },
-  {
-    id: "all-Cottagess",
-    title: "Unified Pass for All Cottagess",
-    subtitle: "",
-    image: `${GALLERY_BASE}5.jpg`,
-    accent: "#c62828",
-  },
-];
 
 const BOOKING_TABS = [
   { id: "parks", label: "Parks & Destinations" },

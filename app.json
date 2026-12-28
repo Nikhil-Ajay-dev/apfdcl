@@ -1,8 +1,8 @@
 
 {
   "expo": {
-    "name": "APFDCLApp",
-    "slug": "APFDCLApp",
+    "name": "APFDCL",
+    "slug": "APFDCL",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/apfdcllogo.png",
