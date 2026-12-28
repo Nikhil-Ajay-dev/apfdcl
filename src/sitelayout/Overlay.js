@@ -67,7 +67,7 @@ function Overlay() {
         <View style={styles.loaderContainer}>
           <ActivityIndicator size="large" color="#ffffff" />
           <Text style={styles.loadingText}>{userLoading}</Text>
-
+{/* 
           {randomFact && (
             <Text
               style={[
@@ -77,7 +77,7 @@ function Overlay() {
             >
               {randomFact}
             </Text>
-          )}
+          )} */}
         </View>
       </View>
     </Modal>
