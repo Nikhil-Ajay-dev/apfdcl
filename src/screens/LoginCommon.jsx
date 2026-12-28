@@ -11,32 +11,24 @@ import {
   Platform,
   StatusBar,
   Dimensions,
-  Button,
   Modal,
-  Linking,
 } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Ionicons } from "@expo/vector-icons";
 import {
   commonAPICall,
-  EMPLOYEEREG,
-  EMPLOYEEREGOTP,
+  CREATESUNKARAMETTABOOKING,
   GENERATE_CAPTCHA,
-  LOGIN_END_POINT,
   LOGOUT_END_POINT,
   myAxios,
   myAxiosLogin,
+  SENDOTP,
+  SUNKARAMETTAVERIFYOTP,
 } from "../utils/utils";
 import { useDispatch } from "react-redux";
 import { login } from "../actions";
-import {
-  showErrorToast,
-  showInfoToast,
-  showSuccessToast,
-} from "../utils/showToast";
+import { showErrorToast, showSuccessToast } from "../utils/showToast";
 import React, { useEffect, useRef, useState } from "react";
-import { ErrorMessage, useFormik } from "formik";
-import * as Yup from "yup";
 import apfdcllogo from "../../assets/apfdcllogo.png";
 import bgVideo from "../../assets/videoplayback.mp4";
 
@@ -46,10 +38,10 @@ const { width } = Dimensions.get("window");
 // APFDCL THEME (Forest Green)
 // ─────────────────────────────────────────────────────────────
 const THEME = {
-  primary: "#1b4332",       // deep forest green
-  secondary: "#2d6a4f",     // forest green
-  accent: "#95d5b2",        // soft mint
-  accentLight: "#d8f3dc",   // very light mint
+  primary: "#1b4332",
+  secondary: "#2d6a4f",
+  accent: "#95d5b2",
+  accentLight: "#d8f3dc",
   overlay: "rgba(12, 38, 26, 0.72)",
   background: "#f4f9f6",
   textDark: "#1f2937",
@@ -57,22 +49,76 @@ const THEME = {
 };
 
 // ─────────────────────────────────────────────────────────────
-// DIRECT APFDCL LOGIN (no role selection)
+// LOCAL STORAGE (works on web + native)
 // ─────────────────────────────────────────────────────────────
+const USER_DETAILS_KEY = "apfdcl_user_details";
+
+const storageGet = async (key) => {
+  try {
+    if (typeof localStorage !== "undefined") {
+      return localStorage.getItem(key);
+    }
+    const AsyncStorage = require("@react-native-async-storage/async-storage").default;
+    return await AsyncStorage.getItem(key);
+  } catch (e) {
+    return null;
+  }
+};
+
+const storageSet = async (key, value) => {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(key, value);
+      return true;
+    }
+    const AsyncStorage = require("@react-native-async-storage/async-storage").default;
+    await AsyncStorage.setItem(key, value);
+    return true;
+  } catch (e) {
+    return false;
+  }
+};
+
+const saveUserDetails = async (details) => {
+  const payload = {
+    mobileNumber: details.mobileNumber || details.mobile || "",
+    email: details.email || "",
+    visitorName: details.visitorName || "",
+    updatedAt: new Date().toISOString(),
+  };
+  await storageSet(USER_DETAILS_KEY, JSON.stringify(payload));
+  return payload;
+};
+
+const getUserDetails = async () => {
+  const raw = await storageGet(USER_DETAILS_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return null;
+  }
+};
+
 const LoginCommon = ({ navigation, onLoginSuccess }) => {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [deptCaptcha, setDeptCaptcha] = useState("");
-  const [storedCaptchaId, setStoredCaptchaId] = useState("");
-  const [captchaImage, setCaptchaImage] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [mobile, setMobile] = useState("");
+  const [email, setEmail] = useState("");
+  const [visitorName, setVisitorName] = useState("");
   const [loading, setLoading] = useState(false);
 
   const [errors, setErrors] = useState({
-    username: "",
-    password: "",
-    deptCaptcha: "",
+    mobile: "",
+    email: "",
+    visitorName: "",
   });
+
+  // ── OTP modal state ──
+  const [showOtpModal, setShowOtpModal] = useState(false);
+  const [otpValues, setOtpValues] = useState(["", "", "", "", "", ""]);
+  const otpRefs = useRef([]);
+  const [otpError, setOtpError] = useState("");
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [pendingVisitorValues, setPendingVisitorValues] = useState(null);
 
   const dispatch = useDispatch();
 
@@ -83,59 +129,51 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
     player.play();
   });
 
-  const encodeBase64 = (value) => {
-    try {
-      if (typeof btoa === "function") return btoa(value);
-      if (global?.btoa) return global.btoa(value);
-      return value;
-    } catch {
-      return value;
-    }
-  };
+  // ── Prefill form from stored details ──
+  useEffect(() => {
+    (async () => {
+      const saved = await getUserDetails();
+      if (saved) {
+        if (saved.mobileNumber) setMobile(saved.mobileNumber);
+        if (saved.email) setEmail(saved.email);
+        if (saved.visitorName) setVisitorName(saved.visitorName);
+      }
+    })();
+  }, []);
 
   const validateForm = () => {
-    const newErrors = { username: "", password: "", deptCaptcha: "" };
+    const newErrors = { mobile: "", email: "", visitorName: "" };
     let valid = true;
 
-    if (!username.trim()) {
-      newErrors.username = "Username is required";
+    const trimmedMobile = mobile.trim();
+    if (!trimmedMobile) {
+      newErrors.mobile = "Mobile number is required";
       valid = false;
-    } else if (username.trim().length < 4) {
-      newErrors.username = "Username must be at least 4 characters";
-      valid = false;
-    } else if (username.trim().length > 18) {
-      newErrors.username = "Username must be less than 18 characters";
+    } else if (!/^[6-9]\d{9}$/.test(trimmedMobile)) {
+      newErrors.mobile = "Enter a valid 10-digit mobile number";
       valid = false;
     }
 
-    if (!password.trim()) {
-      newErrors.password = "Password is required";
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      newErrors.email = "Email is required";
       valid = false;
-    } else if (password.trim().length < 6) {
-      newErrors.password = "Password must be at least 6 characters";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      newErrors.email = "Enter a valid email address";
       valid = false;
     }
 
-    if (!deptCaptcha.trim()) {
-      newErrors.deptCaptcha = "Captcha is required";
+    const trimmedName = visitorName.trim();
+    if (!trimmedName) {
+      newErrors.visitorName = "Name is required";
       valid = false;
-    } else if (deptCaptcha.trim().length !== 6) {
-      newErrors.deptCaptcha = "Captcha must be exactly 6 characters";
+    } else if (trimmedName.length < 3) {
+      newErrors.visitorName = "Name must be at least 3 characters";
       valid = false;
     }
 
     setErrors(newErrors);
     return valid;
-  };
-
-  const generateCaptcha = async () => {
-    try {
-      const response = await commonAPICall(GENERATE_CAPTCHA, {}, "get", dispatch);
-      setCaptchaImage(response?.data?.captcha || "");
-      setStoredCaptchaId(response?.data?.captchaId || "");
-    } catch (error) {
-      console.log("Captcha error:", error);
-    }
   };
 
   const logoutUser = async () => {
@@ -148,94 +186,156 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
 
   useEffect(() => {
     logoutUser();
-    generateCaptcha();
   }, []);
 
-  const getLogin = async () => {
+  // ── Send OTP ──
+  const sendOtp = async () => {
     if (!validateForm()) return;
     setLoading(true);
 
-    const values = {
-      username: username.trim(),
-      password: encodeBase64(password),
-      deptCaptcha: deptCaptcha.trim(),
-      storedCaptchaId,
-      latitude: null,
-      longitude: null,
-      loginSource: "mobile",
+    const payload = {
+      email: email.trim(),
+      visitorName: visitorName.trim(),
+      mobileNumber: mobile.trim(),
     };
 
+    // Persist details to localStorage so SiteLayout + booking can reuse them
+    await saveUserDetails(payload);
+
     try {
-      const response = await myAxiosLogin.post(LOGIN_END_POINT, values);
+      const response = await myAxiosLogin.post(SENDOTP, payload);
 
       if (response.status === 200) {
-        const payload = {
-          isLoggedIn: true,
-          isDefaultPassword: response.data.isDefaultPassword,
-          isProfileUpdated: response.data.isProfileUpdated,
-          officerName: response.data.officerName,
-          mobile: response.data.mobile,
-          parents: response.data.parents,
-          services: response.data.services,
-          roleId: response.data.roleId,
-          userId: response.data.userId,
-          username: response.data.username,
-          token: response.data.token,
-          roleName: response.data.roleName,
-          photoPath: response.data.photoPath,
-          lastLoginTime: response.data.lastLoginTime,
-          uuid: response.data.uuid,
-          lastLogoutTime: response.data.lastLogoutTime,
-          lastFailureAttemptTime: response.data.lastFailureAttemptTime,
-          passwordSinceUpdated: response.data.passwordSinceUpdated,
-          latitude: response.data.latitude,
-          longitude: response.data.longitude,
-          loginLocation: response.data.location,
-        };
+        showSuccessToast(
+          `OTP sent to ${payload.mobileNumber} and ${payload.email}`
+        );
 
-        dispatch(login(payload));
-
-        const currentTime = new Date().getHours();
-        let welcomeMsg = "";
-        if (currentTime >= 5 && currentTime < 12) {
-          welcomeMsg = "Good morning! Welcome to APFDCL — together we grow greener!";
-        } else if (currentTime >= 12 && currentTime < 18) {
-          welcomeMsg = "Good afternoon! Welcome to APFDCL — nurturing forests for a better tomorrow.";
-        } else {
-          welcomeMsg = "Good evening! Welcome to APFDCL — protecting nature, empowering communities.";
-        }
-        showSuccessToast(welcomeMsg);
-
-        if (
-          parseInt(response?.data?.passwordSinceUpdated) >= 85 &&
-          parseInt(response?.data?.passwordSinceUpdated) < 90
-        ) {
-          showInfoToast(
-            `Your password will expire in ${
-              90 - response.data.passwordSinceUpdated
-            } days. Please update it soon.`
-          );
-        }
-
-        if (onLoginSuccess) {
-          onLoginSuccess();
-        } else {
-          navigation.navigate("Home");
-        }
+        setPendingVisitorValues(payload);
+        setOtpValues(["", "", "", "", "", ""]);
+        setOtpError("");
+        setShowOtpModal(true);
       } else {
-        showErrorToast("Please enter valid credentials");
+        showErrorToast(
+          response?.data?.message || "Failed to send OTP. Please try again."
+        );
       }
     } catch (error) {
       if (error.response) {
-        setCaptchaImage(error.response?.data?.captcha || "");
-        setStoredCaptchaId(error.response?.data?.captchaId || "");
-        showErrorToast(error.response?.data?.message || "Please enter valid credentials");
+        showErrorToast(
+          error.response?.data?.message ||
+            "Failed to send OTP. Please try again."
+        );
       } else {
         showErrorToast(error.message || "Something went wrong");
       }
-      console.log("Error during authentication:", error);
+      console.log("Error during send OTP:", error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // ── OTP modal handlers ──
+  const closeOtpModal = () => {
+    setShowOtpModal(false);
+    setOtpError("");
+  };
+
+  const handleOtpChange = (index, value) => {
+    if (!/^\d*$/.test(value)) return;
+
+    const newOtp = [...otpValues];
+    newOtp[index] = value;
+    setOtpValues(newOtp);
+    setOtpError("");
+
+    if (value && index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index, e) => {
+    if (e.nativeEvent.key === "Backspace" && !otpValues[index] && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const resendOtp = async () => {
+    if (!pendingVisitorValues) return;
+    setOtpLoading(true);
+    try {
+      const response = await myAxiosLogin.post(SENDOTP, pendingVisitorValues);
+      if (response.status === 200) {
+        showSuccessToast("OTP resent successfully");
+        setOtpValues(["", "", "", "", "", ""]);
+        setOtpError("");
+      } else {
+        showErrorToast(response?.data?.message || "Failed to resend OTP");
+      }
+    } catch (error) {
+      showErrorToast(
+        error?.response?.data?.message ||
+          error.message ||
+          "Something went wrong"
+      );
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  // ── Verify OTP + create booking ──
+  const verifyOtp = async () => {
+    const otpCode = otpValues.join("");
+    if (otpCode.length !== 6) {
+      setOtpError("Please enter the complete 6-digit OTP");
+      return;
+    }
+
+    setOtpLoading(true);
+    setOtpError("");
+
+    try {
+      // Booking payload — matches the API contract
+      const bookingPayload = {
+        visitorName: pendingVisitorValues.visitorName,
+        mobileNumber: pendingVisitorValues.mobileNumber,
+        email: pendingVisitorValues.email,
+        otp: otpCode,
+      };
+
+      const response = await myAxios.post(
+        SUNKARAMETTAVERIFYOTP,
+        bookingPayload
+      );
+
+      if (response.status === 200 || response.status === 201) {
+        setShowOtpModal(false);
+
+        // Keep the stored details in sync after successful verification
+        await saveUserDetails({
+          mobileNumber: pendingVisitorValues.mobileNumber,
+          email: pendingVisitorValues.email,
+          visitorName: pendingVisitorValues.visitorName,
+        });
+
+        if (onLoginSuccess) {
+          onLoginSuccess({ ...pendingVisitorValues, response: response.data });
+        } else {
+          navigation.navigate("Home", { response: response.data });
+        }
+      } else {
+        setOtpError(
+          response?.data?.message || "Invalid OTP. Please try again."
+        );
+      }
+    } catch (error) {
+      const msg =
+        error?.response?.data?.message ||
+        error.message ||
+        "OTP verification failed";
+      setOtpError(msg);
+      showErrorToast(msg);
+    } finally {
+      setOtpLoading(false);
     }
   };
 
@@ -243,14 +343,13 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
     <View style={styles.screen}>
       <StatusBar barStyle="light-content" backgroundColor="#000" />
 
-      {/* ── Background Video (expo-video) ── */}
+      {/* ── Background Video ── */}
       <VideoView
         style={styles.backgroundVideo}
         player={player}
         contentFit="cover"
         nativeControls={false}
       />
-      {/* ── Dark overlay so the card stays readable ── */}
       <View style={styles.videoOverlay} />
 
       <KeyboardAvoidingView
@@ -265,25 +364,93 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
           keyboardShouldPersistTaps="handled"
           bounces={false}
         >
-          {/* APFDCL sign-in */}
           <View style={styles.card}>
             <View style={styles.headerSection}>
-              <Image source={apfdcllogo} style={styles.loginLogo} resizeMode="contain" />
-              {/* <Text style={styles.title}>Login</Text> */}
-              {/* <Text style={styles.subtitle}>
-                Sign in with your username and password
-              </Text> */}
+              <Image
+                source={apfdcllogo}
+                style={styles.loginLogo}
+                resizeMode="contain"
+              />
             </View>
 
-            {/* Form Section */}
             <View style={styles.formSection}>
-              
-              {/* USERNAME */}
+              {/* MOBILE NUMBER */}
               <View style={styles.fieldBlock}>
                 <View
                   style={[
                     styles.inputWrapper,
-                    errors.username ? styles.inputWrapperError : null,
+                    errors.mobile ? styles.inputWrapperError : null,
+                  ]}
+                >
+                  <Ionicons
+                    name="call-outline"
+                    size={20}
+                    color={THEME.secondary}
+                    style={styles.leftIcon}
+                  />
+                  <TextInput
+                    placeholder="Mobile Number"
+                    placeholderTextColor="#9ca3af"
+                    style={styles.input}
+                    value={mobile}
+                    onChangeText={(text) => {
+                      setMobile(text.replace(/[^0-9]/g, ""));
+                      if (errors.mobile) setErrors({ ...errors, mobile: "" });
+                    }}
+                    maxLength={10}
+                    keyboardType="phone-pad"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="next"
+                    blurOnSubmit={false}
+                  />
+                </View>
+                {errors.mobile ? (
+                  <Text style={styles.errorText}>{errors.mobile}</Text>
+                ) : null}
+              </View>
+
+              {/* EMAIL */}
+              <View style={styles.fieldBlock}>
+                <View
+                  style={[
+                    styles.inputWrapper,
+                    errors.email ? styles.inputWrapperError : null,
+                  ]}
+                >
+                  <Ionicons
+                    name="mail-outline"
+                    size={20}
+                    color={THEME.secondary}
+                    style={styles.leftIcon}
+                  />
+                  <TextInput
+                    placeholder="Email"
+                    placeholderTextColor="#9ca3af"
+                    style={styles.input}
+                    value={email}
+                    onChangeText={(text) => {
+                      setEmail(text);
+                      if (errors.email) setErrors({ ...errors, email: "" });
+                    }}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="next"
+                    blurOnSubmit={false}
+                  />
+                </View>
+                {errors.email ? (
+                  <Text style={styles.errorText}>{errors.email}</Text>
+                ) : null}
+              </View>
+
+              {/* NAME */}
+              <View style={styles.fieldBlock}>
+                <View
+                  style={[
+                    styles.inputWrapper,
+                    errors.visitorName ? styles.inputWrapperError : null,
                   ]}
                 >
                   <Ionicons
@@ -293,126 +460,33 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
                     style={styles.leftIcon}
                   />
                   <TextInput
-                    placeholder="Username"
+                    placeholder="Name"
                     placeholderTextColor="#9ca3af"
                     style={styles.input}
-                    value={username}
+                    value={visitorName}
                     onChangeText={(text) => {
-                      setUsername(text);
-                      if (errors.username) setErrors({ ...errors, username: "" });
+                      setVisitorName(text);
+                      if (errors.visitorName)
+                        setErrors({ ...errors, visitorName: "" });
                     }}
-                    maxLength={18}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    returnKeyType="next"
-                    blurOnSubmit={false}
-                  />
-                </View>
-                {errors.username ? (
-                  <Text style={styles.errorText}>{errors.username}</Text>
-                ) : null}
-              </View>
-
-              {/* PASSWORD
-              <View style={styles.fieldBlock}>
-                <View
-                  style={[
-                    styles.inputWrapper,
-                    errors.password ? styles.inputWrapperError : null,
-                  ]}
-                >
-                  <Ionicons
-                    name="lock-closed-outline"
-                    size={20}
-                    color={THEME.secondary}
-                    style={styles.leftIcon}
-                  />
-                  <TextInput
-                    placeholder="Password"
-                    placeholderTextColor="#9ca3af"
-                    style={styles.input}
-                    value={password}
-                    onChangeText={(text) => {
-                      setPassword(text);
-                      if (errors.password) setErrors({ ...errors, password: "" });
-                    }}
-                    secureTextEntry={!showPassword}
-                    autoCapitalize="none"
+                    maxLength={40}
+                    autoCapitalize="words"
                     autoCorrect={false}
                     returnKeyType="done"
                   />
-                  <TouchableOpacity
-                    onPress={() => setShowPassword(!showPassword)}
-                    style={styles.eyeButton}
-                  >
-                    <Ionicons
-                      name={showPassword ? "eye-outline" : "eye-off-outline"}
-                      size={20}
-                      color={THEME.textLight}
-                    />
-                  </TouchableOpacity>
                 </View>
-                {errors.password ? (
-                  <Text style={styles.errorText}>{errors.password}</Text>
+                {errors.visitorName ? (
+                  <Text style={styles.errorText}>{errors.visitorName}</Text>
                 ) : null}
               </View>
 
-              CAPTCHA
-              <View style={styles.fieldBlock}>
-                <View style={styles.captchaRow}>
-                  <View
-                    style={[
-                      styles.captchaInputWrapper,
-                      errors.deptCaptcha ? styles.inputWrapperError : null,
-                    ]}
-                  >
-                    <TextInput
-                      placeholder="Captcha"
-                      placeholderTextColor="#9ca3af"
-                      style={styles.input}
-                      value={deptCaptcha}
-                      onChangeText={(text) => {
-                        setDeptCaptcha(text);
-                        if (errors.deptCaptcha) setErrors({ ...errors, deptCaptcha: "" });
-                      }}
-                      autoCapitalize="characters"
-                      autoCorrect={false}
-                      maxLength={6}
-                    />
-                  </View>
-
-                  <View style={styles.captchaBox}>
-                    {captchaImage ? (
-                      <Image
-                        source={{ uri: captchaImage }}
-                        style={styles.captchaImage}
-                        resizeMode="contain"
-                      />
-                    ) : (
-                      <Text style={styles.captchaPlaceholderText}>Loading...</Text>
-                    )}
-                  </View>
-
-                  <TouchableOpacity
-                    onPress={generateCaptcha}
-                    style={styles.refreshBtn}
-                    activeOpacity={0.7}
-                  >
-                    <Ionicons name="refresh" size={20} color={THEME.primary} />
-                  </TouchableOpacity>
-                </View>
-                {errors.deptCaptcha ? (
-                  <Text style={styles.errorText}>{errors.deptCaptcha}</Text>
-                ) : null}
-              </View> */}
-
-              {/* LOGIN BUTTON */}
+              {/* SEND OTP BUTTON */}
               <TouchableOpacity
                 style={[
                   styles.loginButton,
                   loading ? styles.loginButtonDisabled : null,
                 ]}
-                onPress={getLogin}
+                onPress={sendOtp}
                 disabled={loading}
                 activeOpacity={0.85}
               >
@@ -420,7 +494,7 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
                   <ActivityIndicator color="#fff" />
                 ) : (
                   <>
-                    <Text style={styles.loginText}>Login</Text>
+                    <Text style={styles.loginText}>Send OTP</Text>
                     <Ionicons
                       name="arrow-forward"
                       size={20}
@@ -438,6 +512,72 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
           <View style={styles.bottomSpacing} />
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* ── OTP MODAL ── */}
+      <Modal
+        visible={showOtpModal}
+        animationType="slide"
+        transparent
+        onRequestClose={closeOtpModal}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.otpModal}>
+            <TouchableOpacity style={styles.otpClose} onPress={closeOtpModal}>
+              <Text style={{ fontSize: 20, color: "#64748b" }}>✕</Text>
+            </TouchableOpacity>
+            <Text style={styles.otpTitle}>Verify OTP 🔐</Text>
+            <Text style={styles.otpSub}>
+              Enter the 6-digit code sent to {pendingVisitorValues?.mobileNumber}{" "}
+              & {pendingVisitorValues?.email}
+            </Text>
+            <View style={styles.otpRow}>
+              {otpValues.map((digit, idx) => (
+                <TextInput
+                  key={idx}
+                  ref={(el) => (otpRefs.current[idx] = el)}
+                  style={[
+                    styles.otpBox,
+                    otpError && { borderColor: "#dc3545" },
+                  ]}
+                  value={digit}
+                  onChangeText={(v) => handleOtpChange(idx, v)}
+                  onKeyPress={(e) => handleOtpKeyDown(idx, e)}
+                  keyboardType="number-pad"
+                  maxLength={1}
+                />
+              ))}
+            </View>
+            {otpError ? <Text style={styles.otpError}>{otpError}</Text> : null}
+            <View
+              style={{
+                flexDirection: "row",
+                justifyContent: "space-between",
+                marginTop: 12,
+              }}
+            >
+              <TouchableOpacity onPress={resendOtp}>
+                <Text style={{ color: "#0d7a63", fontWeight: "600" }}>
+                  Resend OTP
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={closeOtpModal}>
+                <Text style={{ color: "#64748b" }}>Change Mail</Text>
+              </TouchableOpacity>
+            </View>
+            <TouchableOpacity
+              style={styles.otpVerifyBtn}
+              onPress={verifyOtp}
+              disabled={otpLoading}
+            >
+              {otpLoading ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Text style={styles.otpVerifyText}>Verify & Continue</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -445,14 +585,13 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
 export default LoginCommon;
 
 // ─────────────────────────────────────────────────────────────
-// STYLES (Merged: Premium Login + Original Registration)
+// STYLES
 // ─────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   flexOne: { flex: 1 },
 
   screen: { flex: 1, backgroundColor: "#000" },
 
-  // ── Video background ──
   backgroundVideo: {
     position: "absolute",
     top: 0,
@@ -469,10 +608,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    // backgroundColor: "rgba(12, 38, 26, 0.55)",
   },
-
-  submitButtonText: { color: "white" },
 
   scrollContainer: {
     flexGrow: 1,
@@ -483,97 +619,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
 
-  backgroundImage: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    width: "100%",
-    height: "100%",
-    opacity: 0.85,
-  },
-
-  apfdclOverlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "rgba(12, 38, 26, 0.75)",
-  },
-
-  // Generic overlay (used by registration screen)
-  overlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "rgba(30, 58, 95, 0.85)",
-  },
-
-  backgroundLayerTop: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: "42%",
-    backgroundColor: "#1e3a5f",
-    borderBottomLeftRadius: 40,
-    borderBottomRightRadius: 40,
-  },
-
-  backgroundLayerMiddle: {
-    position: "absolute",
-    top: "24%",
-    left: -20,
-    right: -20,
-    height: 180,
-    backgroundColor: "rgba(255,255,255,0.06)",
-    borderRadius: 50,
-    transform: [{ rotate: "-6deg" }],
-  },
-
-  // 🌿 Decorative shapes
-  topDecorationOne: {
-    position: "absolute",
-    top: -35,
-    right: -25,
-    width: 190,
-    height: 190,
-    borderRadius: 95,
-    backgroundColor: "rgba(149, 213, 178, 0.18)",
-  },
-  topDecorationTwo: {
-    position: "absolute",
-    top: 95,
-    left: -48,
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: "rgba(45, 106, 79, 0.35)",
-  },
-  bottomDecoration: {
-    position: "absolute",
-    bottom: 55,
-    right: -45,
-    width: 170,
-    height: 170,
-    borderRadius: 85,
-    backgroundColor: "rgba(149, 213, 178, 0.15)",
-  },
-  bottomDecorationTwo: {
-    position: "absolute",
-    bottom: 10,
-    left: -35,
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: "rgba(45, 106, 79, 0.3)",
-  },
-
-  // 🌿 Card — semi-transparent so the video peeks through softly
   card: {
     backgroundColor: "transparent",
     borderRadius: 22,
@@ -586,81 +631,12 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
 
-  cardGlow: {
-    position: "absolute",
-    top: -30,
-    right: -30,
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: "rgba(27, 67, 50, 0.10)",
-  },
-
   headerSection: {
     alignItems: "center",
     marginBottom: 24,
   },
 
   loginLogo: { width: "82%", height: 150, marginBottom: 18 },
-
-  logoWrapper: { alignItems: "center", marginBottom: 10 },
-
-  logoOuterRing: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: "rgba(149, 213, 178, 0.18)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  logoCircle: {
-    width: 78,
-    height: 78,
-    borderRadius: 39,
-    backgroundColor: "#1b4332",
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: "#1b4332",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.32,
-    shadowRadius: 14,
-    elevation: 6,
-  },
-
-  deptName: {
-    fontSize: 22,
-    fontWeight: "900",
-    color: THEME.primary,
-    letterSpacing: 4,
-    marginBottom: 8,
-    textAlign: "center",
-  },
-
-  title: {
-    fontSize: 28,
-    fontWeight: "800",
-    textAlign: "left",
-    alignSelf: "stretch",
-    color: "white",
-    marginBottom: 8,
-    letterSpacing: 0.3,
-  },
-
-  subtitle: {
-    fontSize: 15,
-    color: "white",
-    textAlign: "left",
-    alignSelf: "stretch",
-    lineHeight: 22,
-    fontWeight: "500",
-    marginBottom: 10,
-  },
-
-  subtitleEn: {
-    fontSize: 12,
-    color: "#9ca3af",
-  },
 
   formSection: {
     marginBottom: 10,
@@ -679,17 +655,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  captchaInputWrapper: {
-    flex: 1.2,
-    height: 54,
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: "#e5e7eb",
-    justifyContent: "center",
-  },
-
   inputWrapperError: {
     borderColor: "#ef4444",
     backgroundColor: "#fef2f2",
@@ -703,46 +668,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "500",
     height: "100%",
-  },
-
-  eyeButton: { padding: 8, marginLeft: 4 },
-
-  captchaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-
-  captchaBox: {
-    flex: 1.2,
-    height: 54,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e5e7eb",
-    backgroundColor: "#fff",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 8,
-    overflow: "hidden",
-  },
-
-  captchaImage: { width: "100%", height: 40 },
-
-  captchaPlaceholderText: {
-    color: THEME.textLight,
-    fontSize: 12,
-    fontWeight: "600",
-  },
-
-  refreshBtn: {
-    width: 46,
-    height: 54,
-    borderRadius: 8,
-    backgroundColor: "#e8f5e9",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: THEME.accent,
   },
 
   loginButton: {
@@ -780,278 +705,6 @@ const styles = StyleSheet.create({
 
   bottomSpacing: { height: 20 },
 
-  optionCard: {
-    minHeight: 74,
-    borderRadius: 18,
-    backgroundColor: "#f8fbff",
-    borderWidth: 1,
-    borderColor: "#d7e3ff",
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    marginBottom: 14,
-  },
-
-  optionIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: "#eaf1ff",
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 14,
-  },
-
-  optionTextWrap: { flex: 1 },
-
-  optionTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#1e293b",
-    marginBottom: 3,
-  },
-
-  optionSubTitle: { fontSize: 12, color: "#64748b" },
-
-  actionButtonPrimary: {
-    height: 56,
-    backgroundColor: "#1b4332",
-    borderRadius: 18,
-    justifyContent: "center",
-    alignItems: "center",
-    flexDirection: "row",
-    marginTop: 10,
-  },
-
-  actionButtonPrimaryText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "700",
-    marginLeft: 8,
-  },
-
-  actionButtonSecondary: {
-    height: 56,
-    backgroundColor: "#d8f3dc",
-    borderRadius: 18,
-    justifyContent: "center",
-    alignItems: "center",
-    flexDirection: "row",
-    borderWidth: 1,
-    borderColor: "#95d5b2",
-    marginTop: 4,
-  },
-
-  actionButtonSecondaryText: {
-    color: "#1b4332",
-    fontSize: 16,
-    fontWeight: "700",
-    marginLeft: 8,
-  },
-
-  backBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    marginBottom: 14,
-  },
-
-  backBtnText: {
-    color: "#1b4332",
-    fontSize: 14,
-    fontWeight: "700",
-    marginLeft: 6,
-  },
-
-  eshramButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 5,
-    borderRadius: 12,
-    marginTop: 1,
-  },
-
-  eshramText: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "blue",
-    textAlign: "center",
-    textDecorationLine: "underline",
-  },
-
-  termsContainer: { marginBottom: 20, paddingHorizontal: 4 },
-
-  checkboxWrapper: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginVertical: 8,
-  },
-
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 4,
-    borderWidth: 2,
-    borderColor: "#1b4332",
-    marginRight: 10,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#fff",
-  },
-
-  checkboxChecked: {
-    backgroundColor: "#1b4332",
-    borderColor: "#1b4332",
-  },
-
-  termsText: {
-    flex: 1,
-    fontSize: 13,
-    color: "#2d3a5e",
-    lineHeight: 18,
-  },
-
-  termsLink: {
-    color: "#1b4332",
-    fontWeight: "600",
-    textDecorationLine: "underline",
-  },
-
-  sendOtpButton: {
-    backgroundColor: "#2ecc71",
-    paddingVertical: 12,
-    borderRadius: 25,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 20,
-    marginTop: 10,
-  },
-
-  sendOtpButtonDisabled: { opacity: 0.7 },
-
-  sendOtpText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-
-  otpContainer: { marginBottom: 20, marginTop: 10 },
-
-  otpLabel: {
-    fontSize: 14,
-    color: "#2d3a5e",
-    marginBottom: 10,
-    fontWeight: "500",
-  },
-
-  otpInputsContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 16,
-    gap: 8,
-  },
-
-  otpInput: {
-    width: 45,
-    height: 50,
-    borderWidth: 1,
-    borderColor: "#e2e8f0",
-    borderRadius: 8,
-    textAlign: "center",
-    fontSize: 18,
-    fontWeight: "600",
-    color: "#1e293b",
-    backgroundColor: "#f8fafc",
-  },
-
-  otpInputError: {
-    borderColor: "#ef4444",
-    borderWidth: 2,
-  },
-
-  resendOtpContainer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 8,
-  },
-
-  resendOtpText: { fontSize: 14, color: "#64748b" },
-
-  resendOtpLink: {
-    fontSize: 14,
-    color: "#1b4332",
-    fontWeight: "600",
-  },
-
-  resendOtpDisabled: { color: "#94a3b8" },
-
-  loginButtonHidden: { opacity: 0.5 },
-
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-  },
-
-  modalContent: {
-    backgroundColor: "#fff",
-    borderRadius: 20,
-    padding: 24,
-    width: "100%",
-    maxWidth: 400,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16,
-  },
-
-  modalHeaderContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#1b4332",
-  },
-
-  modalCloseButton: { padding: 4 },
-
-  modalSubtitle: {
-    fontSize: 14,
-    color: "#64748b",
-    marginBottom: 24,
-    textAlign: "center",
-  },
-
-  modalOtpContainer: { marginBottom: 24 },
-
-  modalSubmitButton: {
-    backgroundColor: "#1b4332",
-    borderRadius: 12,
-    paddingVertical: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 8,
-  },
-
-  submitButtonDisabled: { opacity: 0.7 },
-
   footerNote: {
     marginTop: 24,
     textAlign: "center",
@@ -1059,5 +712,86 @@ const styles = StyleSheet.create({
     color: "#9ca3af",
     letterSpacing: 0.5,
     fontWeight: "500",
+  },
+
+  // ── OTP modal styles ──
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+
+  otpModal: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 24,
+    width: "100%",
+    maxWidth: 400,
+  },
+
+  otpClose: {
+    alignSelf: "flex-end",
+    padding: 4,
+  },
+
+  otpTitle: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: THEME.textDark,
+    textAlign: "center",
+    marginTop: 4,
+  },
+
+  otpSub: {
+    fontSize: 13,
+    color: THEME.textLight,
+    textAlign: "center",
+    marginTop: 8,
+    marginBottom: 20,
+    lineHeight: 18,
+  },
+
+  otpRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+
+  otpBox: {
+    flex: 1,
+    height: 52,
+    borderWidth: 1.5,
+    borderColor: "#d1d5db",
+    borderRadius: 8,
+    textAlign: "center",
+    fontSize: 20,
+    fontWeight: "700",
+    color: THEME.textDark,
+    backgroundColor: "#f9fafb",
+  },
+
+  otpError: {
+    color: "#dc3545",
+    fontSize: 12,
+    fontWeight: "600",
+    marginTop: 8,
+    textAlign: "center",
+  },
+
+  otpVerifyBtn: {
+    height: 50,
+    backgroundColor: THEME.primary,
+    borderRadius: 25,
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 20,
+  },
+
+  otpVerifyText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "700",
   },
 });

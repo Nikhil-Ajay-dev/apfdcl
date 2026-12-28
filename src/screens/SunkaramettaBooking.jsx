@@ -21,6 +21,7 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import { useDispatch } from "react-redux";
 import * as Print from "expo-print";
 import { FontAwesome as Icon } from "@expo/vector-icons";
+import sunkaraimage from "../../assets/image.png";
 
 import {
   AVIALBILETICKETS,
@@ -31,40 +32,175 @@ import {
   SUNKARAMETTAPAYMENT,
   SUNKARAMETTA_PAYMENT_CALLBACK_URL,
 } from "../utils/utils";
+import { Picker } from "@react-native-picker/picker";
 
 const HERO_IMAGE =
   "https://apfdcl.ap.gov.in/uploads/dashboard/images/gallery/Eucalyptus.jpeg";
 
 /* ============================================================
+   LOCAL STORAGE (same key used by LoginCommon + SiteLayout)
+   ============================================================ */
+const USER_DETAILS_KEY = "apfdcl_user_details";
+
+const storageGet = async (key) => {
+  try {
+    if (typeof localStorage !== "undefined") {
+      return localStorage.getItem(key);
+    }
+    const AsyncStorage =
+      require("@react-native-async-storage/async-storage").default;
+    return await AsyncStorage.getItem(key);
+  } catch (e) {
+    return null;
+  }
+};
+
+const storageSet = async (key, value) => {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(key, value);
+      return true;
+    }
+    const AsyncStorage =
+      require("@react-native-async-storage/async-storage").default;
+    await AsyncStorage.setItem(key, value);
+    return true;
+  } catch (e) {
+    return false;
+  }
+};
+
+const getUserDetails = async () => {
+  const raw = await storageGet(USER_DETAILS_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return null;
+  }
+};
+
+const saveUserDetails = async (details) => {
+  const payload = {
+    mobileNumber: details.mobileNumber || details.mobile || "",
+    email: details.email || "",
+    visitorName: details.visitorName || "",
+    updatedAt: new Date().toISOString(),
+  };
+  await storageSet(USER_DETAILS_KEY, JSON.stringify(payload));
+  return payload;
+};
+
+/* ============================================================
    Terms & Conditions content (points 1–26)
    ============================================================ */
 const TERMS_AND_CONDITIONS = [
-  { title: "Advance Booking", text: "Visitors shall book their tickets in advance through the official online booking facility. Tickets are also issued at the ticket counter, subject to the availability of slots." },
-  { title: "Selection of Trail Slot", text: "Visitors shall select their preferred date and available trail entry slot at the time of booking." },
-  { title: "Slot-wise Visitor Limit", text: "A maximum of 400–500 visitors is permitted in each slot. Once the prescribed limit is reached, further bookings for that particular slot are automatically restricted." },
-  { title: "Reporting Time", text: "Visitors shall report at the entrance / ticket verification counter at least 15 minutes before the commencement of their allotted slot to facilitate ticket verification and orderly entry. (If a visitor comes 15 minutes late, the allowed time remains the same as per the slot booked and no additional time is given.)" },
-  { title: "Validity of Tickets", text: "Tickets are valid only for the date and time slot specified therein. Entry during any other slot is not permitted." },
-  { title: "Late Arrival", text: "Visitors arriving after the commencement or closure of their allotted entry slot are denied entry. No automatic extension of ticket validity is allowed." },
-  { title: "No Overcrowding", text: "Entry is regulated strictly according to the allotted slot and prescribed visitor capacity. Visitors are not permitted to enter the trail in excess of the approved capacity under any circumstances." },
-  { title: "Vehicle Parking", text: "Parking of tourist vehicles is permitted only in the designated parking areas. Visitors shall follow the instructions of the staff and parking personnel to ensure systematic parking and prevent obstruction to the main road. Vehicles shall not be parked on the main road or at unauthorised locations. Parking time is allotted as per slot booked timings." },
-  { title: "Ticket Verification", text: "Online tickets are verified through QR codes / barcodes / other digital verification methods at the entry point. Tickets issued at the counter are also verified before admission." },
-  { title: "Non-transferability", text: "Tickets shall not be transferred or resold to other persons without the approval of the management. Duplicate use of the same ticket is not permitted." },
-  { title: "Cancellation, Rescheduling and Refund", text: "There is no cancellation, rescheduling and refund of tickets which will be displayed on the dashboard before booking.", important: true },
-  { title: "Closure Due to Unforeseen Circumstances", text: "APFDC reserves the right to suspend or temporarily close the Coffee Trail due to heavy rainfall, landslides, adverse weather conditions, safety concerns, maintenance works or any other unforeseen circumstances. In such cases, rescheduling or refund is not given.", important: true },
-  { title: "Safety Instructions", text: "Visitors shall strictly follow the safety instructions and directions issued by APFDC. Running, pushing, climbing over railings, entering restricted areas and engaging in any activity that may endanger themselves or others are strictly prohibited." },
-  { title: "Protection of Forest and Environment", text: "Visitors shall not litter, damage trees, plants, coffee bushes, structures or other property within the Coffee Trail. Disposal of plastic waste and other garbage shall be made only in designated dustbins." },
-  { title: "Restricted Activities", text: "Consumption of alcohol, smoking, use of intoxicating substances, carrying of inflammable materials and any other prohibited or unsafe activities are not permitted within the Coffee Trail." },
-  { title: "Children and Senior Citizens", text: "Children shall remain under the supervision of their parents or guardians. Senior citizens and visitors requiring assistance shall follow the safety instructions issued by the staff." },
-  { title: "Photography and Commercial Shoots", text: "Photography, videography and commercial / pre-wedding shoots are governed by the rates, permissions and conditions prescribed separately by APFDC." },
-  { title: "Staff Instructions", text: "Visitors shall cooperate with APFDC personnel, security staff and other authorised officials in connection with ticket verification, entry regulation, parking arrangements and movement within the trail." },
-  { title: "Right of Admission", text: "APFDC reserves the right to refuse or regulate entry to any visitor in the interest of public safety, maintenance of discipline, protection of the eco-tourism facility and effective visitor management." },
-  { title: "Acceptance of Conditions", text: "Booking or purchasing a ticket shall imply acceptance of the above terms and conditions by the visitor." },
-  { title: "Separate Tickets for Children", text: "Separate tickets shall be obtained for children as per the tariff prescribed by APFDC. Children are not permitted entry without a valid ticket (age limit 12 years)." },
-  { title: "Outside Food Prohibited", text: "Carrying outside food, eatables and beverages into the Coffee Trail is not permitted. Visitors may utilise the designated food and refreshment facilities, wherever available inside the premises." },
-  { title: "Plastic Bottles Prohibited", text: "Carrying plastic water bottles and other single-use plastic containers into the Coffee Trail is strictly prohibited in the interest of maintaining environmental cleanliness and protecting the natural surroundings." },
-  { title: "No Littering", text: "Visitors shall not throw waste, wrappers, food packets or any other materials along the trail. All waste shall be deposited only in designated dustbins." },
-  { title: "Protection of Coffee Plants and Produce", text: "Plucking, picking, removing or damaging coffee leaves, flowers, green berries, ripe coffee berries or any other plant material from the coffee plantations within the Coffee Trail premises is strictly prohibited. Visitors shall not damage or interfere with coffee plants, trees and other vegetation in any manner. Any violation shall be dealt with as per the rules and instructions prescribed by APFDC." },
-  { title: "Weekly Maintenance Day", text: "The Coffee Trail, Sunkarametta, shall remain CLOSED to visitors every Tuesday for routine maintenance and upkeep. No online bookings or counter ticket bookings are permitted for Tuesdays. However, APFDC reserves the right to modify the maintenance day or close the trail on any other day, if required, in the interest of maintenance, safety and administration." },
+  {
+    title: "Advance Booking",
+    text: "Visitors shall book their tickets in advance through the official online booking facility. Tickets are also issued at the ticket counter, subject to the availability of slots.",
+  },
+  {
+    title: "Selection of Trail Slot",
+    text: "Visitors shall select their preferred date and available trail entry slot at the time of booking.",
+  },
+  {
+    title: "Slot-wise Visitor Limit",
+    text: "A maximum of 400–500 visitors is permitted in each slot. Once the prescribed limit is reached, further bookings for that particular slot are automatically restricted.",
+  },
+  {
+    title: "Reporting Time",
+    text: "Visitors shall report at the entrance / ticket verification counter at least 15 minutes before the commencement of their allotted slot to facilitate ticket verification and orderly entry. (If a visitor comes 15 minutes late, the allowed time remains the same as per the slot booked and no additional time is given.)",
+  },
+  {
+    title: "Validity of Tickets",
+    text: "Tickets are valid only for the date and time slot specified therein. Entry during any other slot is not permitted.",
+  },
+  {
+    title: "Late Arrival",
+    text: "Visitors arriving after the commencement or closure of their allotted entry slot are denied entry. No automatic extension of ticket validity is allowed.",
+  },
+  {
+    title: "No Overcrowding",
+    text: "Entry is regulated strictly according to the allotted slot and prescribed visitor capacity. Visitors are not permitted to enter the trail in excess of the approved capacity under any circumstances.",
+  },
+  {
+    title: "Vehicle Parking",
+    text: "Parking of tourist vehicles is permitted only in the designated parking areas. Visitors shall follow the instructions of the staff and parking personnel to ensure systematic parking and prevent obstruction to the main road. Vehicles shall not be parked on the main road or at unauthorised locations. Parking time is allotted as per slot booked timings.",
+  },
+  {
+    title: "Ticket Verification",
+    text: "Online tickets are verified through QR codes / barcodes / other digital verification methods at the entry point. Tickets issued at the counter are also verified before admission.",
+  },
+  {
+    title: "Non-transferability",
+    text: "Tickets shall not be transferred or resold to other persons without the approval of the management. Duplicate use of the same ticket is not permitted.",
+  },
+  {
+    title: "Cancellation, Rescheduling and Refund",
+    text: "There is no cancellation, rescheduling and refund of tickets which will be displayed on the dashboard before booking.",
+    important: true,
+  },
+  {
+    title: "Closure Due to Unforeseen Circumstances",
+    text: "APFDC reserves the right to suspend or temporarily close the Coffee Trail due to heavy rainfall, landslides, adverse weather conditions, safety concerns, maintenance works or any other unforeseen circumstances. In such cases, rescheduling or refund is not given.",
+    important: true,
+  },
+  {
+    title: "Safety Instructions",
+    text: "Visitors shall strictly follow the safety instructions and directions issued by APFDC. Running, pushing, climbing over railings, entering restricted areas and engaging in any activity that may endanger themselves or others are strictly prohibited.",
+  },
+  {
+    title: "Protection of Forest and Environment",
+    text: "Visitors shall not litter, damage trees, plants, coffee bushes, structures or other property within the Coffee Trail. Disposal of plastic waste and other garbage shall be made only in designated dustbins.",
+  },
+  {
+    title: "Restricted Activities",
+    text: "Consumption of alcohol, smoking, use of intoxicating substances, carrying of inflammable materials and any other prohibited or unsafe activities are not permitted within the Coffee Trail.",
+  },
+  {
+    title: "Children and Senior Citizens",
+    text: "Children shall remain under the supervision of their parents or guardians. Senior citizens and visitors requiring assistance shall follow the safety instructions issued by the staff.",
+  },
+  {
+    title: "Photography and Commercial Shoots",
+    text: "Photography, videography and commercial / pre-wedding shoots are governed by the rates, permissions and conditions prescribed separately by APFDC.",
+  },
+  {
+    title: "Staff Instructions",
+    text: "Visitors shall cooperate with APFDC personnel, security staff and other authorised officials in connection with ticket verification, entry regulation, parking arrangements and movement within the trail.",
+  },
+  {
+    title: "Right of Admission",
+    text: "APFDC reserves the right to refuse or regulate entry to any visitor in the interest of public safety, maintenance of discipline, protection of the eco-tourism facility and effective visitor management.",
+  },
+  {
+    title: "Acceptance of Conditions",
+    text: "Booking or purchasing a ticket shall imply acceptance of the above terms and conditions by the visitor.",
+  },
+  {
+    title: "Separate Tickets for Children",
+    text: "Separate tickets shall be obtained for children as per the tariff prescribed by APFDC. Children are not permitted entry without a valid ticket (age limit 12 years).",
+  },
+  {
+    title: "Outside Food Prohibited",
+    text: "Carrying outside food, eatables and beverages into the Coffee Trail is not permitted. Visitors may utilise the designated food and refreshment facilities, wherever available inside the premises.",
+  },
+  {
+    title: "Plastic Bottles Prohibited",
+    text: "Carrying plastic water bottles and other single-use plastic containers into the Coffee Trail is strictly prohibited in the interest of maintaining environmental cleanliness and protecting the natural surroundings.",
+  },
+  {
+    title: "No Littering",
+    text: "Visitors shall not throw waste, wrappers, food packets or any other materials along the trail. All waste shall be deposited only in designated dustbins.",
+  },
+  {
+    title: "Protection of Coffee Plants and Produce",
+    text: "Plucking, picking, removing or damaging coffee leaves, flowers, green berries, ripe coffee berries or any other plant material from the coffee plantations within the Coffee Trail premises is strictly prohibited. Visitors shall not damage or interfere with coffee plants, trees and other vegetation in any manner. Any violation shall be dealt with as per the rules and instructions prescribed by APFDC.",
+  },
+  {
+    title: "Weekly Maintenance Day",
+    text: "The Coffee Trail, Sunkarametta, shall remain CLOSED to visitors every Tuesday for routine maintenance and upkeep. No online bookings or counter ticket bookings are permitted for Tuesdays. However, APFDC reserves the right to modify the maintenance day or close the trail on any other day, if required, in the interest of maintenance, safety and administration.",
+  },
 ];
 
 /* ============================================================
@@ -93,18 +229,26 @@ const parseTicketPrices = (ticketPricesRaw, visitDate) => {
   const visitISO = formatDateForAPI(visitDate);
 
   const isApplicableOnVisitDate = (item) => {
-    const from = item?.effective_from ? String(item.effective_from).slice(0, 10) : null;
-    const to = item?.effective_to ? String(item.effective_to).slice(0, 10) : null;
+    const from = item?.effective_from
+      ? String(item.effective_from).slice(0, 10)
+      : null;
+    const to = item?.effective_to
+      ? String(item.effective_to).slice(0, 10)
+      : null;
     if (from && visitISO < from) return false;
     if (to && visitISO > to) return false;
     return true;
   };
 
   const pickPrice = (type) => {
-    const candidates = parsed.filter((p) => String(p?.ticket_type || "").toUpperCase() === type);
+    const candidates = parsed.filter(
+      (p) => String(p?.ticket_type || "").toUpperCase() === type,
+    );
     if (!candidates.length) return 0;
     const applicable = candidates.filter(isApplicableOnVisitDate);
-    const chosen = applicable.length ? applicable[applicable.length - 1] : candidates[candidates.length - 1];
+    const chosen = applicable.length
+      ? applicable[applicable.length - 1]
+      : candidates[candidates.length - 1];
     const price = Number(chosen?.price);
     return Number.isFinite(price) ? price : 0;
   };
@@ -142,13 +286,21 @@ const SunkaramettaPublicTicketing = () => {
   const [selectedDate, setSelectedDate] = useState(getInitialSelectedDate);
   const [showCalendar, setShowCalendar] = useState(false);
   const [currentMonth, setCurrentMonth] = useState(
-    new Date(today.getFullYear(), today.getMonth(), 1)
+    new Date(today.getFullYear(), today.getMonth(), 1),
   );
   const [bookingData, setBookingData] = useState(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [slots, setSlots] = useState([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
+
+  // ── Stored visitor details from localStorage ──
+  const [storedUser, setStoredUser] = useState({
+    mobileNumber: "",
+    email: "",
+    visitorName: "",
+  });
+  const [userDetailsLoaded, setUserDetailsLoaded] = useState(false);
 
   // ticking "now"
   const [now, setNow] = useState(new Date());
@@ -157,7 +309,7 @@ const SunkaramettaPublicTicketing = () => {
     return () => clearInterval(id);
   }, []);
 
-  // OTP state
+  // OTP state (kept but unused since OTP is skipped)
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [otpValues, setOtpValues] = useState(["", "", "", "", "", ""]);
   const [otpError, setOtpError] = useState("");
@@ -165,6 +317,32 @@ const SunkaramettaPublicTicketing = () => {
   const [sendingOtp, setSendingOtp] = useState(false);
   const [pendingVisitorValues, setPendingVisitorValues] = useState(null);
   const otpRefs = useRef([]);
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+
+  /* ============================================================
+     Load stored visitor details on mount
+     ============================================================ */
+  useEffect(() => {
+    (async () => {
+      const saved = await getUserDetails();
+      if (saved) {
+        const loaded = {
+          mobileNumber: saved.mobileNumber || "",
+          email: saved.email || "",
+          visitorName: saved.visitorName || "",
+        };
+        setStoredUser(loaded);
+        // Prefill visitor form
+        if (loaded.mobileNumber)
+          visitorFormik.setFieldValue("mobile", loaded.mobileNumber);
+        if (loaded.email) visitorFormik.setFieldValue("email", loaded.email);
+        if (loaded.visitorName)
+          visitorFormik.setFieldValue("visitorName", loaded.visitorName);
+      }
+      setUserDetailsLoaded(true);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /* ============================================================
      Decode payment callback
@@ -178,14 +356,14 @@ const SunkaramettaPublicTicketing = () => {
         atob(base64)
           .split("")
           .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-          .join("")
+          .join(""),
       );
       const parsedData = JSON.parse(decodedString);
       setData(parsedData);
 
       const callbackStatus = String(parsedData?.status || "").toLowerCase();
       const paymentStatus = String(
-        parsedData?.paymentStatus || parsedData?.payment_status || ""
+        parsedData?.paymentStatus || parsedData?.payment_status || "",
       ).toLowerCase();
 
       const isSuccess =
@@ -203,20 +381,20 @@ const SunkaramettaPublicTicketing = () => {
       } else if (isFailure) {
         setModalText(
           parsedData?.message ||
-            "Your payment was not successful. Please verify the payment status before trying again."
+            "Your payment was not successful. Please verify the payment status before trying again.",
         );
         setModalStatus(true);
       } else {
         setModalText(
           parsedData?.message ||
-            "We could not confirm your payment status. Please contact support and quote the order ID."
+            "We could not confirm your payment status. Please contact support and quote the order ID.",
         );
         setModalStatus(true);
       }
     } catch (_error) {
       setData({});
       setModalText(
-        "We could not read the payment response. Please contact support before making another payment."
+        "We could not read the payment response. Please contact support before making another payment.",
       );
       setModalStatus(true);
     }
@@ -238,13 +416,25 @@ const SunkaramettaPublicTicketing = () => {
   };
 
   const isPastDate = (day) => {
-    const candidate = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
-    const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const candidate = new Date(
+      currentMonth.getFullYear(),
+      currentMonth.getMonth(),
+      day,
+    );
+    const todayMidnight = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate(),
+    );
     return candidate < todayMidnight;
   };
 
   const isClosedTuesday = (day) => {
-    const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+    const date = new Date(
+      currentMonth.getFullYear(),
+      currentMonth.getMonth(),
+      day,
+    );
     return date.getDay() === 2;
   };
 
@@ -256,7 +446,9 @@ const SunkaramettaPublicTicketing = () => {
   const parseTime = (str) => {
     if (!str) return null;
     const cleaned = String(str).trim().toUpperCase();
-    const m = cleaned.match(/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?\s*(AM|PM)?$/);
+    const m = cleaned.match(
+      /^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?\s*(AM|PM)?$/,
+    );
     if (!m) return null;
     let h = parseInt(m[1], 10);
     const min = parseInt(m[2], 10);
@@ -276,7 +468,7 @@ const SunkaramettaPublicTicketing = () => {
       t.hours,
       t.minutes,
       0,
-      0
+      0,
     );
   };
 
@@ -305,7 +497,7 @@ const SunkaramettaPublicTicketing = () => {
       const totalTickets = Number(values.adults) + Number(values.childerns);
       if (totalTickets === 0)
         errors.adults = "Please select at least one Adult or Children ticket";
-      if (!values.slot) errors.slot = "Please select a time slot";
+      if (!values.slot) errors.slot = "Select Slot";
       return errors;
     },
     onSubmit: (values) => {
@@ -318,14 +510,17 @@ const SunkaramettaPublicTicketing = () => {
         Alert.alert("", "Please select a time slot.");
         return;
       }
-      const selectedSlot = slots.find((s) => String(s.id) === String(values.slot));
+      const selectedSlot = slots.find(
+        (s) => String(s.id) === String(values.slot),
+      );
       const adultPrice = Number(selectedSlot?.adultPrice) || 0;
       const childPrice = Number(selectedSlot?.childPrice) || 0;
       const summary = {
         ...values,
         visitDate: formatDate(selectedDate),
         totalAmount:
-          Number(values.adults) * adultPrice + Number(values.childerns) * childPrice,
+          Number(values.adults) * adultPrice +
+          Number(values.childerns) * childPrice,
       };
       setBookingData(summary);
       setCurrentStep(2);
@@ -349,7 +544,7 @@ const SunkaramettaPublicTicketing = () => {
         `${AVIALBILETICKETS}visitDate=${visitDate}`,
         {},
         "GET",
-        dispatch
+        dispatch,
       );
 
       if (response.status === 200 && response.data) {
@@ -372,7 +567,7 @@ const SunkaramettaPublicTicketing = () => {
         setSlots(mappedSlots);
 
         const firstAvailable = mappedSlots.find(
-          (s) => s.isAvailable && !isPastSlot(s)
+          (s) => s.isAvailable && !isPastSlot(s),
         );
         if (firstAvailable) {
           formik.setFieldValue("slot", String(firstAvailable.id));
@@ -387,7 +582,7 @@ const SunkaramettaPublicTicketing = () => {
       setSlotsLoading(false);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     },
-    [dispatch]
+    [dispatch],
   );
 
   useEffect(() => {
@@ -412,9 +607,13 @@ const SunkaramettaPublicTicketing = () => {
     const next = new Date(
       currentMonth.getFullYear(),
       currentMonth.getMonth() + direction,
-      1
+      1,
     );
-    const currentMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    const currentMonthStart = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      1,
+    );
     if (next < currentMonthStart) return;
     setCurrentMonth(next);
   };
@@ -448,7 +647,7 @@ const SunkaramettaPublicTicketing = () => {
     selectedDate.getFullYear() === currentMonth.getFullYear();
 
   /* ============================================================
-     OTP helpers
+     OTP helpers (kept for compatibility, but OTP flow is skipped)
      ============================================================ */
   const resetOtpInputs = (message = "") => {
     setOtpValues(["", "", "", "", "", ""]);
@@ -468,7 +667,7 @@ const SunkaramettaPublicTicketing = () => {
       } else {
         Alert.alert(
           "",
-          response?.data?.message || "Failed to send OTP. Please try again."
+          response?.data?.message || "Failed to send OTP. Please try again.",
         );
       }
     } catch (err) {
@@ -483,7 +682,7 @@ const SunkaramettaPublicTicketing = () => {
       CREATESUNKARAMETTABOOKING,
       values,
       "post",
-      dispatch
+      dispatch,
     );
     if (response.status === 200) return { success: true, data: response.data };
     return {
@@ -497,7 +696,7 @@ const SunkaramettaPublicTicketing = () => {
       SUNKARAMETTAPAYMENT,
       values,
       "post",
-      dispatch
+      dispatch,
     );
     if (response.status === 200) return { success: true, data: response.data };
     return {
@@ -525,61 +724,67 @@ const SunkaramettaPublicTicketing = () => {
 
     if (!paymentUrl) {
       throw new Error(
-        "Payment link not found in server response. Please contact support."
+        "Payment link not found in server response. Please contact support.",
       );
     }
     await Linking.openURL(paymentUrl);
   };
 
-  const verifyOtp = async () => {
-    const otpCode = otpValues.join("");
-    if (otpCode.length !== 6) {
-      setOtpError("Please enter the complete 6-digit OTP");
+  /* ============================================================
+     Direct booking + payment flow (NO OTP)
+     ============================================================ */
+  const proceedToPayment = async (visitorValues) => {
+    if (!termsAccepted) {
+      showToast("Please accept the Terms & Conditions to continue.");
+      return;
+    }
+
+    // Ensure we have the required user details from cache
+    const latestStored = (await getUserDetails()) || {};
+    const emailToUse =
+      latestStored.email || visitorValues?.email || visitorFormik.values.email;
+    const mobileToUse =
+      latestStored.mobileNumber ||
+      visitorValues?.mobile ||
+      visitorFormik.values.mobile;
+    const nameToUse =
+      latestStored.visitorName ||
+      visitorValues?.visitorName ||
+      visitorFormik.values.visitorName ||
+      "Visitor";
+
+    if (!mobileToUse || !emailToUse) {
+      Alert.alert(
+        "",
+        "Mobile number and email are required. Please update your profile details.",
+      );
       return;
     }
 
     try {
-      setOtpLoading(true);
-      setOtpError("");
-
-      const otpPayload = {
-        email: pendingVisitorValues?.email,
-        otp: otpCode,
-        mobileNumber: pendingVisitorValues?.mobile,
-      };
-
-      const otpResponse = await commonAPICall(
-        SUNKARAMETTAVERIFYOTP,
-        otpPayload,
-        "post",
-        dispatch
-      );
-
-      if (otpResponse.status !== 200 || otpResponse?.data?.success === false) {
-        resetOtpInputs(
-          otpResponse?.data?.message || "Invalid OTP. Please try again."
-        );
-        setOtpLoading(false);
-        return;
-      }
+      setIsProcessingPayment(true);
 
       const [dd, mm, yyyy] = (bookingData?.visitDate || "").split("-");
       const visitDateAPI = `${yyyy}-${mm}-${dd}`;
 
+      // ── Booking payload — exactly what the API expects ──
       const bookingPayload = {
         visitDate: visitDateAPI,
         slotId: Number(bookingData?.slot),
-        email: pendingVisitorValues?.email,
-        mobileNumber: pendingVisitorValues?.mobile,
+        email: emailToUse,
+        mobileNumber: mobileToUse,
         adultCount: Number(bookingData?.adults),
         childCount: Number(bookingData?.childerns),
-        visitorName: visitorFormik.values.visitorName,
+        visitorName: nameToUse,
       };
 
       const bookingResult = await createSunkaramettaBooking(bookingPayload);
       if (!bookingResult.success) {
-        setOtpError(bookingResult.message || "Booking failed. Please try again.");
-        setOtpLoading(false);
+        Alert.alert(
+          "",
+          bookingResult.message || "Booking failed. Please try again.",
+        );
+        setIsProcessingPayment(false);
         return;
       }
 
@@ -589,23 +794,27 @@ const SunkaramettaPublicTicketing = () => {
         bookingResult?.data?.data?.bookingNumber;
 
       if (!bookingNumber) {
-        setOtpError("Booking number not received from server.");
-        setOtpLoading(false);
+        Alert.alert("", "Booking number not received from server.");
+        setIsProcessingPayment(false);
         return;
       }
 
       const paymentResult = await sunkaramettaPayment({ bookingNumber });
       if (!paymentResult.success) {
-        setOtpError(
-          paymentResult.message || "Payment initiation failed. Please try again."
+        Alert.alert(
+          "",
+          paymentResult.message ||
+            "Payment initiation failed. Please try again.",
         );
-        setOtpLoading(false);
+        setIsProcessingPayment(false);
         return;
       }
 
       const finalTicket = {
         ...bookingData,
-        ...pendingVisitorValues,
+        email: emailToUse,
+        mobile: mobileToUse,
+        visitorName: nameToUse,
         bookingId: bookingNumber,
         paymentData: paymentResult.data,
         callbackUrl: SUNKARAMETTA_PAYMENT_CALLBACK_URL,
@@ -622,50 +831,29 @@ const SunkaramettaPublicTicketing = () => {
       setShowOtpModal(false);
       await redirectToHdfcSmartGateway(paymentResult.data);
     } catch (err) {
-      resetOtpInputs(
-        err?.message || "Something went wrong. Please try again."
+      Alert.alert(
+        "",
+        err?.message || "Something went wrong. Please try again.",
       );
-      setOtpLoading(false);
+    } finally {
+      setIsProcessingPayment(false);
     }
+  };
+
+  const verifyOtp = async () => {
+    // Kept for compatibility but unused
   };
 
   const handleOtpChange = (index, value) => {
-    if (!/^\d*$/.test(value)) return;
-    const newOtp = [...otpValues];
-
-    if (value.length > 1) {
-      const pasted = value.slice(0, 6).split("");
-      for (let i = 0; i < 6; i++) newOtp[i] = pasted[i] || "";
-      setOtpValues(newOtp);
-      return;
-    }
-
-    newOtp[index] = value;
-    setOtpValues(newOtp);
-    if (otpError) setOtpError("");
-    if (value && index < 5) otpRefs.current[index + 1]?.focus();
+    // Kept for compatibility but unused
   };
 
   const handleOtpKeyDown = (index, e) => {
-    if (e.nativeEvent.key === "Backspace") {
-      if (!otpValues[index] && index > 0) {
-        const newOtp = [...otpValues];
-        newOtp[index - 1] = "";
-        setOtpValues(newOtp);
-        otpRefs.current[index - 1]?.focus();
-      } else {
-        const newOtp = [...otpValues];
-        newOtp[index] = "";
-        setOtpValues(newOtp);
-      }
-    }
+    // Kept for compatibility but unused
   };
 
   const resendOtp = async () => {
-    if (!pendingVisitorValues) return;
-    setOtpValues(["", "", "", "", "", ""]);
-    setOtpError("");
-    await sendOtp(pendingVisitorValues);
+    // Kept for compatibility but unused
   };
 
   const closeOtpModal = () => {
@@ -677,7 +865,7 @@ const SunkaramettaPublicTicketing = () => {
   };
 
   /* ============================================================
-     Formik #2 (Visitor)
+     Formik #2 (Visitor) — values are frozen/prefilled from cache
      ============================================================ */
   const visitorFormik = useFormik({
     initialValues: { mobile: "", email: "", visitorName: "" },
@@ -691,13 +879,20 @@ const SunkaramettaPublicTicketing = () => {
         errors.email = "Enter a valid email address";
       return errors;
     },
-    onSubmit: (visitorValues) => {
+    onSubmit: async (visitorValues) => {
       if (!termsAccepted) {
         showToast("Please accept the Terms & Conditions to continue.");
         return;
       }
+      // Keep localStorage in sync with what the user entered
+      await saveUserDetails({
+        mobileNumber: visitorValues.mobile.trim(),
+        email: visitorValues.email.trim(),
+        visitorName: visitorValues.visitorName.trim(),
+      });
       setPendingVisitorValues(visitorValues);
-      sendOtp(visitorValues);
+      // Skip OTP — directly proceed to booking + payment
+      await proceedToPayment(visitorValues);
     },
   });
 
@@ -764,7 +959,13 @@ const SunkaramettaPublicTicketing = () => {
     setOtpError("");
     setPendingVisitorValues(null);
     formik.resetForm();
-    visitorFormik.resetForm();
+    // Keep prefilled values from storage
+    if (storedUser.mobileNumber)
+      visitorFormik.setFieldValue("mobile", storedUser.mobileNumber);
+    if (storedUser.email)
+      visitorFormik.setFieldValue("email", storedUser.email);
+    if (storedUser.visitorName)
+      visitorFormik.setFieldValue("visitorName", storedUser.visitorName);
     navigation.navigate("Home");
   };
 
@@ -809,7 +1010,11 @@ const SunkaramettaPublicTicketing = () => {
   return (
     <FormikProvider value={formik}>
       <View style={styles.screen}>
-        <StatusBar barStyle="light-content" backgroundColor="#9fc5e8" translucent />
+        <StatusBar
+          barStyle="light-content"
+          backgroundColor="#9fc5e8"
+          translucent
+        />
 
         <ScrollView
           style={styles.bookingScroll}
@@ -818,27 +1023,12 @@ const SunkaramettaPublicTicketing = () => {
         >
           {/* ================= HERO ================= */}
           <View style={styles.heroWrap}>
-            <Image source={{ uri: HERO_IMAGE }} style={styles.heroImage} resizeMode="cover" />
+            <Image
+              source={sunkaraimage}
+              style={styles.heroImage}
+              resizeMode="cover"
+            />
             <View style={styles.heroFade} />
-
-            <TouchableOpacity
-              style={styles.heroBackBtn}
-              onPress={() => navigation.goBack()}
-              activeOpacity={0.85}
-            >
-              <Icon name="angle-left" size={28} color="#111827" />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.heroHomeBtn}
-              onPress={() => navigation.navigate("Home")}
-              activeOpacity={0.85}
-            >
-              <Icon name="home" size={22} color="#111827" />
-            </TouchableOpacity>
-
-            <Text style={styles.heroTitle}>SUNKARAMETTA</Text>
-            <Text style={styles.heroSubTitle}>COFFEE TRAIL</Text>
           </View>
 
           {/* ================= TABS ================= */}
@@ -911,24 +1101,26 @@ const SunkaramettaPublicTicketing = () => {
           {/* ================= ABOUT TAB ================= */}
           {activeTab === "about" && (
             <View style={styles.tabContent}>
-              <Text style={styles.aboutHeading}>Coffee Trail · Sunkarametta</Text>
+              <Text style={styles.aboutHeading}>
+                Coffee Trail · Sunkarametta
+              </Text>
               <Text style={styles.aboutText}>
-                Sunkarametta’s Coffee Trail lets visitors walk through shaded coffee
-                plantations, forest scenery and the wooden bridge. Managed by Andhra
-                Pradesh Forest Development Corporation Limited (APFDCL) as part of
-                its eco-tourism initiative.
+                Sunkarametta’s Coffee Trail lets visitors walk through shaded
+                coffee plantations, forest scenery and the wooden bridge.
+                Managed by Andhra Pradesh Forest Development Corporation Limited
+                (APFDCL) as part of its eco-tourism initiative.
               </Text>
               <Text style={styles.aboutHeading}>Timings</Text>
               <Text style={styles.aboutText}>
-                The trail is open on all days except Tuesdays. Entry is allowed only
-                during your booked slot. Please report at the entrance 15 minutes
-                before your slot begins.
+                The trail is open on all days except Tuesdays. Entry is allowed
+                only during your booked slot. Please report at the entrance 15
+                minutes before your slot begins.
               </Text>
               <Text style={styles.aboutHeading}>Location</Text>
               <TouchableOpacity
                 onPress={() =>
                   Linking.openURL(
-                    "https://www.google.com/maps/search/?api=1&query=18.271918,82.970919"
+                    "https://www.google.com/maps/search/?api=1&query=18.271918,82.970919",
                   )
                 }
               >
@@ -949,7 +1141,7 @@ const SunkaramettaPublicTicketing = () => {
                 style={styles.feedbackBtn}
                 onPress={() =>
                   Linking.openURL(
-                    "mailto:feedback@apfdcl.ap.gov.in?subject=Sunkarametta%20Feedback"
+                    "mailto:feedback@apfdcl.ap.gov.in?subject=Sunkarametta%20Feedback",
                   )
                 }
               >
@@ -975,28 +1167,114 @@ const SunkaramettaPublicTicketing = () => {
               {/* ---------- STEP 1 ---------- */}
               {currentStep === 1 && (
                 <View style={styles.stepWrap}>
-                  {/* DATE */}
-                  <Text style={styles.dateLabel}>
-                    Date<Text style={styles.dateAsterisk}>*</Text>
-                  </Text>
+                  {/* --- Date and Slot in same row --- */}
+                  <View style={styles.dateSlotRow}>
+                    {/* Date Column */}
+                    <View style={styles.dateColumn}>
+                      <Text style={styles.dateLabel}>
+                        Date<Text style={styles.dateAsterisk}>*</Text>
+                      </Text>
 
-                  <TouchableOpacity
-                    style={styles.dateInputCard}
-                    activeOpacity={0.85}
-                    onPress={() => setShowCalendar((s) => !s)}
-                  >
-                    <Text style={styles.dateInputText}>
-                      {formatDateSlash(selectedDate)}
-                    </Text>
-                    <Icon name="calendar-o" size={20} color="#1f8a4c" />
-                  </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.dateInputCard}
+                        activeOpacity={0.85}
+                        onPress={() => setShowCalendar((s) => !s)}
+                      >
+                        <Text style={styles.dateInputText}>
+                          {formatDateSlash(selectedDate)}
+                        </Text>
+                        <Icon name="calendar-o" size={20} color="#1f8a4c" />
+                      </TouchableOpacity>
+                    </View>
 
-                  {/* Calendar dropdown */}
+                    {/* Slot Column */}
+                    <View style={styles.slotColumn}>
+                      <Text style={styles.slotHeading}>
+                        Select Time Slot
+                        <Text style={styles.dateAsterisk}>*</Text>
+                      </Text>
+
+                      {slotsLoading ? (
+                        <View style={styles.slotLoading}>
+                          <ActivityIndicator size="small" color="#1f8a4c" />
+                          <Text style={{ marginTop: 8, color: "#64748b" }}>
+                            Loading slots...
+                          </Text>
+                        </View>
+                      ) : slots.length === 0 ? (
+                        <View style={styles.slotEmpty}>
+                          <Icon name="ban" size={22} color="#94a3b8" />
+                          <Text style={styles.slotEmptyTitle}>
+                            No slots available
+                          </Text>
+                          <Text style={styles.slotEmptySub}>
+                            Try a different date.
+                          </Text>
+                        </View>
+                      ) : (
+                        <View style={styles.slotDropdownContainer}>
+                          <Picker
+                            selectedValue={values.slot}
+                            onValueChange={(itemValue) => {
+                              const selected = slots.find(
+                                (slot) => String(slot.id) === itemValue,
+                              );
+
+                              if (
+                                selected &&
+                                selected.isAvailable &&
+                                !isPastSlot(selected)
+                              ) {
+                                selectSlot(selected);
+                              }
+                            }}
+                            style={styles.slotDropdown}
+                          >
+                            <Picker.Item label="Select Slot" value="" />
+
+                            {slots.map((slot) => {
+                              const pastSlot = isPastSlot(slot);
+                              const isDisabled = !slot.isAvailable || pastSlot;
+
+                              return (
+                                <Picker.Item
+                                  key={slot.id}
+                                  label={`${
+                                    slot.slotName || `Slot ${slot.id}`
+                                  } | ${slot.time} | ${
+                                    !slot.isAvailable
+                                      ? "Sold Out"
+                                      : pastSlot
+                                        ? "Booking Closed"
+                                        : `${slot.available} Tickets Available`
+                                  }`}
+                                  value={String(slot.id)}
+                                  enabled={!isDisabled}
+                                />
+                              );
+                            })}
+                          </Picker>
+                        </View>
+                      )}
+
+                      {formik.submitCount > 0 && formik.errors.slot && (
+                        <Text style={styles.errorText}>
+                          {formik.errors.slot}
+                        </Text>
+                      )}
+                    </View>
+                  </View>
+
+                  {/* --- Calendar dropdown occupies full width --- */}
                   {showCalendar && (
                     <View style={styles.calendarBox}>
                       <View style={styles.calendarHeader}>
                         <TouchableOpacity onPress={() => changeMonth(-1)}>
-                          <Icon name="chevron-left" size={16} color="#004d40" />
+                          <Icon
+                            name="chevron-left"
+                            size={16}
+                            color="#004d40"
+                          />
                         </TouchableOpacity>
                         <Text style={styles.calendarTitle}>
                           {currentMonth.toLocaleString("en-US", {
@@ -1005,18 +1283,28 @@ const SunkaramettaPublicTicketing = () => {
                           })}
                         </Text>
                         <TouchableOpacity onPress={() => changeMonth(1)}>
-                          <Icon name="chevron-right" size={16} color="#004d40" />
+                          <Icon
+                            name="chevron-right"
+                            size={16}
+                            color="#004d40"
+                          />
                         </TouchableOpacity>
                       </View>
 
                       <View style={styles.calendarGrid}>
-                        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
-                          (d) => (
-                            <Text key={d} style={styles.weekday}>
-                              {d}
-                            </Text>
-                          )
-                        )}
+                        {[
+                          "Sun",
+                          "Mon",
+                          "Tue",
+                          "Wed",
+                          "Thu",
+                          "Fri",
+                          "Sat",
+                        ].map((d) => (
+                          <Text key={d} style={styles.weekday}>
+                            {d}
+                          </Text>
+                        ))}
                         {getCalendarDays().map((day, i) => (
                           <View key={i} style={styles.calendarCell}>
                             {day ? (
@@ -1038,8 +1326,8 @@ const SunkaramettaPublicTicketing = () => {
                                         new Date(
                                           currentMonth.getFullYear(),
                                           currentMonth.getMonth(),
-                                          day
-                                        )
+                                          day,
+                                        ),
                                       );
                                       setShowCalendar(false);
                                     }}
@@ -1067,81 +1355,6 @@ const SunkaramettaPublicTicketing = () => {
                         Tuesday closed · Sunkarametta Coffee Trail
                       </Text>
                     </View>
-                  )}
-
-                  {/* SLOT SELECTION (kept from original logic) */}
-                  <View style={styles.slotHeaderRow}>
-                    <Text style={styles.slotHeading}>
-                      Select Time Slot<Text style={styles.dateAsterisk}>*</Text>
-                    </Text>
-                  </View>
-
-                  {slotsLoading ? (
-                    <View style={styles.slotLoading}>
-                      <ActivityIndicator size="small" color="#1f8a4c" />
-                      <Text style={{ marginTop: 8, color: "#64748b" }}>
-                        Loading available slots...
-                      </Text>
-                    </View>
-                  ) : slots.length === 0 ? (
-                    <View style={styles.slotEmpty}>
-                      <Icon name="ban" size={22} color="#94a3b8" />
-                      <Text style={styles.slotEmptyTitle}>
-                        No slots available for this date
-                      </Text>
-                      <Text style={styles.slotEmptySub}>
-                        Please try selecting a different date.
-                      </Text>
-                    </View>
-                  ) : (
-                    <View style={styles.slotGrid}>
-                      {slots.map((slot) => {
-                        const isSelected = values.slot === String(slot.id);
-                        const pastSlot = isPastSlot(slot);
-                        const isDisabled = !slot.isAvailable || pastSlot;
-                        return (
-                          <TouchableOpacity
-                            key={slot.id}
-                            style={[
-                              styles.slotCard,
-                              isSelected && styles.slotCardSelected,
-                              isDisabled && styles.slotCardDisabled,
-                            ]}
-                            disabled={isDisabled}
-                            onPress={() => selectSlot(slot)}
-                          >
-                            <View style={{ flex: 1 }}>
-                              <Text style={styles.slotName}>
-                                {slot.slotName || `Slot ${slot.id}`}
-                              </Text>
-                              <Text style={styles.slotTime}>{slot.time}</Text>
-                              <Text style={styles.slotAvailLabel}>
-                                {!slot.isAvailable
-                                  ? "Sold Out"
-                                  : pastSlot
-                                  ? "Booking Closed"
-                                  : "Available Tickets"}
-                              </Text>
-                              <Text style={styles.slotAvailCount}>
-                                {isDisabled ? "—" : slot.available}
-                              </Text>
-                            </View>
-                            {isSelected && !isDisabled && (
-                              <View style={styles.slotCheck}>
-                                <Icon name="check" size={12} color="#fff" />
-                              </View>
-                            )}
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  )}
-
-                  {formik.submitCount > 0 && formik.errors.adults && (
-                    <Text style={styles.errorText}>
-                      <Icon name="exclamation-circle" size={12} color="#d9534f" />{" "}
-                      {formik.errors.adults}
-                    </Text>
                   )}
 
                   {/* ADULT CARD */}
@@ -1188,8 +1401,8 @@ const SunkaramettaPublicTicketing = () => {
                     <Icon name="info-circle" size={11} color="#b45309" />
                     <Text style={styles.noRefundText}>
                       {" "}
-                      Once a booking is confirmed, cancellations, rescheduling, and
-                      refunds will not be permitted.
+                      Once a booking is confirmed, cancellations, rescheduling,
+                      and refunds will not be permitted.
                     </Text>
                   </View>
                 </View>
@@ -1221,7 +1434,8 @@ const SunkaramettaPublicTicketing = () => {
                     <Text style={styles.step2Title}>Visitor Details</Text>
 
                     <Text style={styles.label}>
-                      Contact Mobile No. <Text style={{ color: "red" }}>*</Text>
+                      Contact Mobile No.{" "}
+                      <Text style={{ color: "red" }}>*</Text>
                     </Text>
                     <TextInput
                       style={[
@@ -1229,19 +1443,12 @@ const SunkaramettaPublicTicketing = () => {
                         visitorFormik.errors.mobile &&
                           visitorFormik.touched.mobile &&
                           styles.inputError,
+                        { backgroundColor: "#f0f4f8" },
                       ]}
                       value={visitorFormik.values.mobile}
-                      onChangeText={visitorFormik.handleChange("mobile")}
-                      onBlur={visitorFormik.handleBlur("mobile")}
-                      keyboardType="phone-pad"
-                      placeholder="Enter mobile number"
+                      editable={false}
+                      placeholder="Mobile number"
                     />
-                    {visitorFormik.touched.mobile &&
-                      visitorFormik.errors.mobile && (
-                        <Text style={styles.errorText}>
-                          {visitorFormik.errors.mobile}
-                        </Text>
-                      )}
 
                     <Text style={styles.label}>
                       Email ID <Text style={{ color: "red" }}>*</Text>
@@ -1252,27 +1459,19 @@ const SunkaramettaPublicTicketing = () => {
                         visitorFormik.errors.email &&
                           visitorFormik.touched.email &&
                           styles.inputError,
+                        { backgroundColor: "#f0f4f8" },
                       ]}
                       value={visitorFormik.values.email}
-                      onChangeText={visitorFormik.handleChange("email")}
-                      onBlur={visitorFormik.handleBlur("email")}
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      placeholder="Enter email id"
+                      editable={false}
+                      placeholder="Email id"
                     />
-                    {visitorFormik.touched.email &&
-                      visitorFormik.errors.email && (
-                        <Text style={styles.errorText}>
-                          {visitorFormik.errors.email}
-                        </Text>
-                      )}
 
                     <Text style={styles.label}>Visitor Name (optional)</Text>
                     <TextInput
-                      style={styles.input}
+                      style={[styles.input, { backgroundColor: "#f0f4f8" }]}
                       value={visitorFormik.values.visitorName}
-                      onChangeText={visitorFormik.handleChange("visitorName")}
-                      placeholder="Enter name"
+                      editable={false}
+                      placeholder="Name"
                     />
 
                     <Text style={styles.label}>No. of Visitors</Text>
@@ -1307,7 +1506,9 @@ const SunkaramettaPublicTicketing = () => {
                           <Icon name="check" size={12} color="#fff" />
                         )}
                       </View>
-                      <Text style={{ flex: 1, fontSize: 13, color: "#46536c" }}>
+                      <Text
+                        style={{ flex: 1, fontSize: 13, color: "#46536c" }}
+                      >
                         I have read and agree to the{" "}
                         <Text
                           style={{
@@ -1334,9 +1535,9 @@ const SunkaramettaPublicTicketing = () => {
                     <TouchableOpacity
                       style={styles.payBtn}
                       onPress={visitorFormik.handleSubmit}
-                      disabled={sendingOtp}
+                      disabled={isProcessingPayment}
                     >
-                      {sendingOtp ? (
+                      {isProcessingPayment ? (
                         <ActivityIndicator size="small" color="#fff" />
                       ) : (
                         <>
@@ -1357,7 +1558,9 @@ const SunkaramettaPublicTicketing = () => {
                   <View style={styles.successBadge}>
                     <Icon name="check-circle" size={34} color="#16a34a" />
                     <View style={{ marginLeft: 12 }}>
-                      <Text style={styles.successTitle}>Booking Successful!</Text>
+                      <Text style={styles.successTitle}>
+                        Booking Successful!
+                      </Text>
                       <Text style={styles.successSub}>
                         Your entry ticket has been generated.
                       </Text>
@@ -1422,10 +1625,10 @@ const SunkaramettaPublicTicketing = () => {
                         **STRICT ENTRY TIMING**
                       </Text>
                       <Text style={styles.alertTextRed}>
-                        Visitors must report within 30 minutes of their scheduled
-                        booking slot. Entry will be strictly denied after the
-                        permitted 30-minute grace period. No exceptions will be
-                        entertained.
+                        Visitors must report within 30 minutes of their
+                        scheduled booking slot. Entry will be strictly denied
+                        after the permitted 30-minute grace period. No
+                        exceptions will be entertained.
                       </Text>
                     </View>
                   </View>
@@ -1438,18 +1641,14 @@ const SunkaramettaPublicTicketing = () => {
                         For any queries or assistance, please contact us:{"\n"}
                         <Text
                           style={{ fontWeight: "600" }}
-                          onPress={() =>
-                            Linking.openURL("tel:+919390538593")
-                          }
+                          onPress={() => Linking.openURL("tel:+919390538593")}
                         >
                           +91 93905 38593
                         </Text>{" "}
                         |{" "}
                         <Text
                           style={{ fontWeight: "600" }}
-                          onPress={() =>
-                            Linking.openURL("tel:+918500636324")
-                          }
+                          onPress={() => Linking.openURL("tel:+918500636324")}
                         >
                           +91 85006 36324
                         </Text>
@@ -1523,9 +1722,7 @@ const SunkaramettaPublicTicketing = () => {
                       <Text style={styles.termTitle}>
                         {term.title}
                         {term.important && (
-                          <Text
-                            style={{ color: "#b45309", fontSize: 10 }}
-                          >
+                          <Text style={{ color: "#b45309", fontSize: 10 }}>
                             {" "}
                             Important
                           </Text>
@@ -1537,8 +1734,8 @@ const SunkaramettaPublicTicketing = () => {
                 ))}
                 <View style={styles.termsClosing}>
                   <Text style={{ fontSize: 12, color: "#46536c" }}>
-                    Booking or purchasing a ticket implies full acceptance of the
-                    above terms and conditions by the visitor.
+                    Booking or purchasing a ticket implies full acceptance of
+                    the above terms and conditions by the visitor.
                   </Text>
                 </View>
               </ScrollView>
@@ -1558,7 +1755,7 @@ const SunkaramettaPublicTicketing = () => {
           </View>
         </Modal>
 
-        {/* ================= OTP MODAL ================= */}
+        {/* ================= OTP MODAL (kept for compatibility, not shown) ================= */}
         <Modal
           visible={showOtpModal}
           animationType="slide"
@@ -1644,9 +1841,7 @@ const SunkaramettaPublicTicketing = () => {
                 style={styles.paymentClose}
                 onPress={() => setModalStatus(false)}
               >
-                <Text style={{ fontSize: 20, color: "#64748b" }}>
-                  &times;
-                </Text>
+                <Text style={{ fontSize: 20, color: "#64748b" }}>&times;</Text>
               </TouchableOpacity>
 
               <View
@@ -1775,9 +1970,7 @@ const SunkaramettaPublicTicketing = () => {
                   {data?.message && (
                     <View style={styles.detailRow}>
                       <Text style={styles.detailLabel}>Message</Text>
-                      <Text
-                        style={[styles.detailValue, { maxWidth: "60%" }]}
-                      >
+                      <Text style={[styles.detailValue, { maxWidth: "60%" }]}>
                         {data.message}
                       </Text>
                     </View>
@@ -1801,11 +1994,7 @@ const SunkaramettaPublicTicketing = () => {
                             onPress={() => shareValue(data.transactionId)}
                             style={{ marginLeft: 8 }}
                           >
-                            <Icon
-                              name="share-alt"
-                              size={12}
-                              color="#64748b"
-                            />
+                            <Icon name="share-alt" size={12} color="#64748b" />
                           </TouchableOpacity>
                         </View>
                       </View>
@@ -1822,9 +2011,9 @@ const SunkaramettaPublicTicketing = () => {
                       flex: 1,
                     }}
                   >
-                    If any amount has been debited from your account, please wait
-                    for bank confirmation. Avoid making another payment until the
-                    transaction status is verified.
+                    If any amount has been debited from your account, please
+                    wait for bank confirmation. Avoid making another payment
+                    until the transaction status is verified.
                   </Text>
                 </View>
 
@@ -1861,10 +2050,9 @@ const styles = StyleSheet.create({
 
   /* HERO */
   heroWrap: {
-    height: 235,
+    height: 190,
     backgroundColor: "#b8d6f0",
-    borderBottomLeftRadius: 26,
-    borderBottomRightRadius: 26,
+    borderRadius: 26,
     overflow: "hidden",
   },
   heroImage: {
@@ -1874,56 +2062,6 @@ const styles = StyleSheet.create({
   heroFade: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(255,255,255,0.22)",
-  },
-  heroBackBtn: {
-    position: "absolute",
-    left: 16,
-    top: 48,
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: "#ffffff",
-    alignItems: "center",
-    justifyContent: "center",
-    elevation: 4,
-    shadowColor: "#000",
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-  },
-  heroHomeBtn: {
-    position: "absolute",
-    right: 16,
-    top: 48,
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: "#ffffff",
-    alignItems: "center",
-    justifyContent: "center",
-    elevation: 4,
-    shadowColor: "#000",
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-  },
-  heroTitle: {
-    position: "absolute",
-    left: 18,
-    top: 38,
-    fontSize: 26,
-    fontWeight: "900",
-    color: "#1668b8",
-    letterSpacing: 0.5,
-  },
-  heroSubTitle: {
-    position: "absolute",
-    left: 18,
-    top: 70,
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#1668b8",
-    letterSpacing: 0.8,
   },
 
   /* TABS */
@@ -1988,9 +2126,24 @@ const styles = StyleSheet.create({
   /* STEP WRAP */
   stepWrap: { paddingHorizontal: 16, paddingTop: 18 },
 
+  /* DATE & SLOT ROW */
+  dateSlotRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 16,
+  },
+  dateColumn: {
+    flex: 1,
+    marginRight: 10,
+  },
+  slotColumn: {
+    flex: 1,
+    marginLeft: 10,
+  },
+
   /* DATE */
   dateLabel: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "800",
     color: "#111827",
     marginBottom: 10,
@@ -2004,22 +2157,21 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: "#e5e7eb",
-    paddingHorizontal: 18,
-    paddingVertical: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
     elevation: 3,
     shadowColor: "#000",
     shadowOpacity: 0.06,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
-    marginBottom: 16,
   },
   dateInputText: {
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: "600",
     color: "#111827",
   },
 
-  /* CALENDAR */
+  /* CALENDAR — full width */
   calendarBox: {
     borderWidth: 1,
     borderColor: "#cfe0dc",
@@ -2063,23 +2215,30 @@ const styles = StyleSheet.create({
   calendarDayDisabled: { backgroundColor: "#f1f5f9", borderColor: "#e2e8f0" },
   calendarDayText: { fontSize: 12, color: "#1e293b" },
   calendarNote: {
-    fontSize: 10.5,
-    color: "#1f8a4c",
+    fontSize: 13,
+    color: "red",
     marginTop: 6,
     textAlign: "center",
   },
 
   /* SLOT */
-  slotHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 8,
-  },
   slotHeading: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
     color: "#111827",
+    marginBottom: 10,
+  },
+  slotDropdownContainer: {
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
+    borderRadius: 10,
+    backgroundColor: "#fff",
+    overflow: "hidden",
+  },
+  slotDropdown: {
+    height: 50,
+    width: "100%",
+    color: "#1e293b",
   },
   slotLoading: { padding: 16, alignItems: "center" },
   slotEmpty: { padding: 16, alignItems: "center" },
@@ -2094,33 +2253,6 @@ const styles = StyleSheet.create({
     color: "#94a3b8",
     marginTop: 4,
     textAlign: "center",
-  },
-  slotGrid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4, marginBottom: 6 },
-  slotCard: {
-    width: "48%",
-    marginHorizontal: "1%",
-    marginBottom: 8,
-    borderWidth: 1.5,
-    borderColor: "#dbe4e2",
-    borderRadius: 12,
-    padding: 10,
-    backgroundColor: "#fff",
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  slotCardSelected: { borderColor: "#1f8a4c", backgroundColor: "#eefaf2" },
-  slotCardDisabled: { opacity: 0.5, backgroundColor: "#f8fafc" },
-  slotName: { fontSize: 12, fontWeight: "700", color: "#0f3d36" },
-  slotTime: { fontSize: 11, color: "#64748b", marginTop: 2 },
-  slotAvailLabel: { fontSize: 9.5, color: "#1f8a4c", marginTop: 4 },
-  slotAvailCount: { fontSize: 14, fontWeight: "700", color: "#1f8a4c" },
-  slotCheck: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: "#1f8a4c",
-    alignItems: "center",
-    justifyContent: "center",
   },
 
   /* COUNTER CARDS */

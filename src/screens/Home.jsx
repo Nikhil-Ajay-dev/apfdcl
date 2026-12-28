@@ -14,6 +14,8 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useSelector } from "react-redux";
 import apfdcllogo from "../../assets/apfdcllogo.png";
+import sunkaraimage from "../../assets/image.png";
+
 
 const { width } = Dimensions.get("window");
 const GALLERY_BASE = "https://apfdcl.ap.gov.in/uploads/dashboard/images/gallery/";
@@ -21,41 +23,42 @@ const GALLERY_BASE = "https://apfdcl.ap.gov.in/uploads/dashboard/images/gallery/
 /* APFDCL parks (your real destinations) */
 const PARK_DESTINATIONS = [
   {
-    id: "maredumilli",
-    title: "Maredumilli",
-    subtitle: "Eco Tourism · Forest Experience",
-    description: "Explore APFDCL’s Maredumilli forest destination.",
-    image: `${GALLERY_BASE}5.jpg`,
-    bookingInfo: [
-      "Check the current visit availability before planning your trip.",
-      "Applicable ticket categories and rates should be confirmed for your visit date.",
-    ],
-  },
-  {
     id: "sunkarametta",
     title: "Sunkarametta",
     subtitle: "Coffee Trail · Wooden Bridge",
     description: "Discover the coffee trail and forest scenery at Sunkarametta.",
-    image: `${GALLERY_BASE}Eucalyptus.jpeg`,
-    bookingInfo: [
+image: sunkaraimage, 
+   bookingInfo: [
       "Choose a visit date and an available entry slot.",
       "Adult and child ticket rates and slot availability are checked for the selected date.",
       "The Coffee Trail is closed every Tuesday.",
       "Tickets cannot be cancelled, rescheduled or refunded.",
     ],
   },
+  {
+    id: "maredumilli",
+    title: "Maredumilli",
+    subtitle: "Eco Tourism · Forest Experience",
+    description: "Explore APFDCL’s Maredumilli forest destination.",
+   image: sunkaraimage, 
+    bookingInfo: [
+      "Check the current visit availability before planning your trip.",
+      "Applicable ticket categories and rates should be confirmed for your visit date.",
+    ],
+  },
+  
 ];
 
 /* Carousel slides — using your gallery images */
 const CAROUSEL_SLIDES = [
   {
     id: "slide1",
-    image: `${GALLERY_BASE}5.jpg`,
+    image: sunkaraimage,
     title: "APFDCL PARKS",
   },
   {
     id: "slide2",
-    image: `${GALLERY_BASE}Eucalyptus.jpeg`,
+    image: sunkaraimage,
     title: "ECO TOURISM",
   },
 ];
@@ -77,8 +80,8 @@ const UNIFIED_PASS_OPTIONS = [
     accent: "#1565c0",
   },
   {
-    id: "all-museums",
-    title: "Unified Pass for All Museums",
+    id: "all-Cottagess",
+    title: "Unified Pass for All Cottagess",
     subtitle: "",
     image: `${GALLERY_BASE}5.jpg`,
     accent: "#c62828",
@@ -87,7 +90,7 @@ const UNIFIED_PASS_OPTIONS = [
 
 const BOOKING_TABS = [
   { id: "parks", label: "Parks & Destinations" },
-  { id: "museums", label: "Museums" },
+  { id: "Cottagess", label: "Cottages" },
 ];
 
 export default function Home({ navigation }) {
@@ -133,10 +136,8 @@ export default function Home({ navigation }) {
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <View style={styles.carouselSlide}>
-                <Image source={{ uri: item.image }} style={styles.carouselImage} resizeMode="cover" />
-                <View style={styles.carouselOverlay}>
-                  <Text style={styles.carouselTitle}>{item.title}</Text>
-                </View>
+                <Image source={item.image } style={styles.carouselImage} resizeMode="cover" />
+               
               </View>
             )}
           />
@@ -151,38 +152,7 @@ export default function Home({ navigation }) {
         </View>
 
         {/* UNIFIED PASS SECTION */}
-        <View style={styles.sectionHeader}>
-          <View style={styles.sectionIconBox}>
-            <Ionicons name="ticket" size={20} color="#fff" />
-          </View>
-          <Text style={styles.sectionTitle}>Gallery</Text>
-          <TouchableOpacity style={styles.infoBtn}>
-            <Ionicons name="information-circle-outline" size={22} color="#ef873d" />
-          </TouchableOpacity>
-        </View>
-
-        <FlatList
-          data={UNIFIED_PASS_OPTIONS}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.unifiedList}
-          renderItem={({ item }) => (
-            <TouchableOpacity style={styles.unifiedCardNew} activeOpacity={0.9}>
-              <Image source={{ uri: item.image }} style={styles.unifiedCardImage} resizeMode="cover" />
-              <View style={styles.unifiedCardOverlay}>
-                <Text style={styles.unifiedCardTitle} numberOfLines={3}>
-                  {item.title}
-                </Text>
-                {item.subtitle ? (
-                  <Text style={styles.unifiedCardSubtitle} numberOfLines={1}>
-                    {item.subtitle}
-                  </Text>
-                ) : null}
-              </View>
-            </TouchableOpacity>
-          )}
-        />
+       
 
         {/* BOOK A TICKET SECTION */}
         <View style={styles.sectionHeader}>
@@ -223,10 +193,10 @@ export default function Home({ navigation }) {
               >
                 <View style={styles.parkImageWrap}>
                   <Image
-                    source={{ uri: destination.image }}
-                    style={styles.parkImage}
-                    resizeMode="cover"
-                  />
+  source={destination.image}
+  style={styles.parkImage}
+  resizeMode="cover"
+/>
                 </View>
                 <Text style={styles.parkName} numberOfLines={2}>
                   {destination.title}
@@ -240,21 +210,21 @@ export default function Home({ navigation }) {
         ) : (
           <View style={styles.emptyState}>
             <Ionicons name="business-outline" size={42} color="#c5ccd1" />
-            <Text style={styles.emptyTitle}>No museums available yet</Text>
+            <Text style={styles.emptyTitle}>No Cottagess available yet</Text>
             <Text style={styles.emptySubtitle}>
-              Museum destinations will be listed here soon.
+              Cottages destinations will be listed here soon.
             </Text>
           </View>
         )}
 
         {/* FOOTER NOTE */}
-        <View style={styles.bookingNote}>
+        {/* <View style={styles.bookingNote}>
           <Ionicons name="calendar-outline" size={18} color="#087a24" />
           <Text style={styles.bookingNoteText}>
             Sunkarametta’s visit dates, entry slots and adult/child rates are date dependent.
             Check the applicable details before visiting.
           </Text>
-        </View>
+        </View> */}
         <Text style={styles.footerText}>
           Andhra Pradesh Forest Development Corporation Limited
         </Text>
@@ -364,19 +334,20 @@ const styles = StyleSheet.create({
 
   /* CAROUSEL */
   carouselWrap: {
-    marginTop: 4,
+    marginTop: 10,
     marginBottom: 10,
   },
   carouselSlide: {
     width: width - 36,
-    marginHorizontal: 18,
-    borderRadius: 22,
+    // marginHorizontal: 18,
+    borderRadius: 30,
     overflow: "hidden",
-    backgroundColor: "#dce9dd",
+    height:200,
+    // backgroundColor: "#dce9dd",
   },
   carouselImage: {
     width: "100%",
-    height: 170,
+    height: 200,
   },
   carouselOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -418,7 +389,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    marginTop: 16,
+    marginTop:0,
     marginBottom: 12,
   },
   sectionIconBox: {

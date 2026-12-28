@@ -39,6 +39,51 @@ const CARD_WIDTH = (width - 52) / 4;
 const FALLBACK_PROFILE =
   "https://cdn-icons-png.flaticon.com/512/149/149071.png";
 
+// ─────────────────────────────────────────────────────────────
+// LOCAL STORAGE (works on web + native)
+// ─────────────────────────────────────────────────────────────
+const USER_DETAILS_KEY = "apfdcl_user_details";
+
+const storageGet = async (key) => {
+  try {
+    if (typeof localStorage !== "undefined") {
+      return localStorage.getItem(key);
+    }
+    const AsyncStorage = require("@react-native-async-storage/async-storage").default;
+    return await AsyncStorage.getItem(key);
+  } catch (e) {
+    return null;
+  }
+};
+
+const storageRemove = async (key) => {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.removeItem(key);
+      return true;
+    }
+    const AsyncStorage = require("@react-native-async-storage/async-storage").default;
+    await AsyncStorage.removeItem(key);
+    return true;
+  } catch (e) {
+    return false;
+  }
+};
+
+const getUserDetails = async () => {
+  const raw = await storageGet(USER_DETAILS_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return null;
+  }
+};
+
+const clearUserDetails = async () => {
+  await storageRemove(USER_DETAILS_KEY);
+};
+
 const SiteLayout = ({
   children,
   navigation,
@@ -64,7 +109,14 @@ const SiteLayout = ({
     uuid,
   } = state;
 
-  const displayName = username;
+  // ── Stored visitor details (from LoginCommon / booking) ──
+  const [storedUser, setStoredUser] = useState({
+    mobileNumber: "",
+    email: "",
+    visitorName: "",
+  });
+
+  const displayName = username || storedUser.visitorName || "Guest";
 
   const [selectedParent, setSelectedParent] = useState(null);
   const [selectedChild, setSelectedChild] = useState(null);
@@ -90,6 +142,20 @@ const SiteLayout = ({
   useEffect(() => {
     dispatch(hideLoader());
     dispatch(hideMessage());
+  }, []);
+
+  // ── Load stored visitor details on mount ──
+  useEffect(() => {
+    (async () => {
+      const saved = await getUserDetails();
+      if (saved) {
+        setStoredUser({
+          mobileNumber: saved.mobileNumber || "",
+          email: saved.email || "",
+          visitorName: saved.visitorName || "",
+        });
+      }
+    })();
   }, []);
 
   const formatSimpleHtmlText = (value) => {
@@ -134,21 +200,6 @@ const SiteLayout = ({
     }
   }, [navigation]);
 
-  useEffect(() => {
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    intervalRef.current = setInterval(() => {
-      concurrentLoginDetection();
-    }, 10000);
-
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [concurrentLoginDetection]);
-
-  useEffect(() => {
-    serviceAuthentication();
-  }, []);
-
   const handleLogout = async () => {
     try {
       await myAxios.get(
@@ -157,6 +208,10 @@ const SiteLayout = ({
           headers: { Authorization: `Bearer ${token}` },
         }
       );
+
+      // Clear stored visitor details on logout
+      await clearUserDetails();
+      setStoredUser({ mobileNumber: "", email: "", visitorName: "" });
 
       dispatch(logOut());
       setLogoutVisible(false);
@@ -285,12 +340,6 @@ const SiteLayout = ({
       <View style={styles.container}>
         {/* ================= TOP PROFILE HEADER ================= */}
         <View style={styles.topHeader}>
-          {/* <Image
-            source={apfdcllogo}
-            style={styles.topLogo}
-            resizeMode="contain"
-          /> */}
-
           <View style={styles.topHeaderCopy}>
             <Text style={styles.hiText}>Hi {displayName}</Text>
             <Text style={styles.welcomeTitle}>Welcome to APFDCL</Text>
@@ -339,7 +388,13 @@ const SiteLayout = ({
                         USER ID : {userId || "-"}
                       </Text>
                       <Text style={styles.profileText}>
-                        Name : {username || "-"}
+                        Name : {storedUser.visitorName || username || "-"}
+                      </Text>
+                      <Text style={styles.profileText}>
+                        Mobile : {storedUser.mobileNumber || "-"}
+                      </Text>
+                      <Text style={styles.profileText}>
+                        Email : {storedUser.email || "-"}
                       </Text>
                       <Text style={styles.profileText}>
                         Role : {roleName || "-"}
