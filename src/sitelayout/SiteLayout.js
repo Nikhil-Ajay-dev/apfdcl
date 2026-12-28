@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
   StatusBar,
+  BackHandler,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
@@ -32,7 +33,6 @@ import UserMessage from "./UserMessage";
 
 import Icon from "react-native-vector-icons/Feather";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-// import apfdcllogo from "../assets/bg.png";
 
 const { width } = Dimensions.get("window");
 const CARD_WIDTH = (width - 52) / 4;
@@ -40,7 +40,7 @@ const FALLBACK_PROFILE =
   "https://cdn-icons-png.flaticon.com/512/149/149071.png";
 
 // ─────────────────────────────────────────────────────────────
-// LOCAL STORAGE (works on web + native)
+// LOCAL STORAGE (works on web + native) — SAME KEY AS ProfileScreen
 // ─────────────────────────────────────────────────────────────
 const USER_DETAILS_KEY = "apfdcl_user_details";
 
@@ -109,14 +109,16 @@ const SiteLayout = ({
     uuid,
   } = state;
 
-  // ── Stored visitor details (from LoginCommon / booking) ──
+  // ── Stored visitor details (SAME SHAPE AS ProfileScreen) ──
   const [storedUser, setStoredUser] = useState({
     mobileNumber: "",
     email: "",
     visitorName: "",
+    dob: "",
+    gender: "",
   });
 
-  const displayName = username || storedUser.visitorName || "Guest";
+  const displayName = storedUser.visitorName || "Guest";
 
   const [selectedParent, setSelectedParent] = useState(null);
   const [selectedChild, setSelectedChild] = useState(null);
@@ -144,7 +146,7 @@ const SiteLayout = ({
     dispatch(hideMessage());
   }, []);
 
-  // ── Load stored visitor details on mount ──
+  // ── Load stored visitor details on mount (SAME KEYS AS ProfileScreen) ──
   useEffect(() => {
     (async () => {
       const saved = await getUserDetails();
@@ -153,6 +155,9 @@ const SiteLayout = ({
           mobileNumber: saved.mobileNumber || "",
           email: saved.email || "",
           visitorName: saved.visitorName || "",
+          // Accept both dob and dateOfBirth (same fallback as ProfileScreen)
+          dob: saved.dob || saved.dateOfBirth || "",
+          gender: saved.gender || "",
         });
       }
     })();
@@ -211,7 +216,13 @@ const SiteLayout = ({
 
       // Clear stored visitor details on logout
       await clearUserDetails();
-      setStoredUser({ mobileNumber: "", email: "", visitorName: "" });
+      setStoredUser({
+        mobileNumber: "",
+        email: "",
+        visitorName: "",
+        dob: "",
+        gender: "",
+      });
 
       dispatch(logOut());
       setLogoutVisible(false);
@@ -223,6 +234,41 @@ const SiteLayout = ({
       });
     } catch (e) {}
   };
+
+  /* ── Hardware back button -> logout popup ── */
+  useEffect(() => {
+    const onBackPress = () => {
+      if (logoutVisible) {
+        setLogoutVisible(false);
+        return true;
+      }
+      if (profileMenuVisible) {
+        setProfileMenuVisible(false);
+        return true;
+      }
+      if (servicesVisible) {
+        if (selectedChild) {
+          setSelectedChild(null);
+        } else if (selectedParent) {
+          setSelectedParent(null);
+        } else {
+          setServicesVisible(false);
+        }
+        return true;
+      }
+      // Default: show logout confirmation
+      setLogoutVisible(true);
+      return true;
+    };
+    const sub = BackHandler.addEventListener("hardwareBackPress", onBackPress);
+    return () => sub.remove();
+  }, [
+    logoutVisible,
+    profileMenuVisible,
+    servicesVisible,
+    selectedParent,
+    selectedChild,
+  ]);
 
   const getIconName = (menuName) => {
     const iconMap = {
@@ -313,7 +359,7 @@ const SiteLayout = ({
       return;
     }
     if (tabId === "Profile") {
-       setServicesVisible(false);
+      setServicesVisible(false);
       navigation?.navigate?.("Profile");
       return;
     }
@@ -323,7 +369,8 @@ const SiteLayout = ({
     { id: "Home", label: "Home", icon: "home-outline" },
     { id: "MyBookings", label: "My Bookings", icon: "ticket-outline" },
     { id: "Profile", label: "Profile", icon: "person-outline" },
-{ id: "Contact", label: "Contact", icon: "person-circle-outline" },  ];
+    { id: "Contact", label: "Contact", icon: "person-circle-outline" },
+  ];
 
   const isChildSelected = !!selectedChild;
   const isParentSelected = !!selectedParent && !selectedChild;
@@ -338,14 +385,14 @@ const SiteLayout = ({
     <SafeAreaView style={styles.safeArea}>
       <StatusBar backgroundColor="#eaf4ff" barStyle="dark-content" />
 
-      
-
       <View style={styles.container}>
         {/* ================= TOP PROFILE HEADER ================= */}
         <View style={styles.topHeader}>
           <View style={styles.topHeaderCopy}>
             <Text style={styles.hiText}>Hi {displayName}</Text>
-            <Text style={styles.welcomeTitle}>Andhra Pradesh Development Corporation Limited</Text>
+            <Text style={styles.welcomeTitle}>
+              Andhra Pradesh Development Corporation Limited
+            </Text>
           </View>
         </View>
 
@@ -371,6 +418,12 @@ const SiteLayout = ({
                       </Text>
                       <Text style={styles.profileText}>
                         Email : {storedUser.email || "-"}
+                      </Text>
+                      <Text style={styles.profileText}>
+                        Date of Birth : {storedUser.dob || "-"}
+                      </Text>
+                      <Text style={styles.profileText}>
+                        Gender : {storedUser.gender || "-"}
                       </Text>
                       <Text style={styles.profileText}>
                         Role : {roleName || "-"}
@@ -538,10 +591,7 @@ const SiteLayout = ({
                   color={active ? "#ffffff" : "#ffe4e6"}
                 />
                 <Text
-                  style={[
-                    styles.navLabel,
-                    active && styles.navLabelActive,
-                  ]}
+                  style={[styles.navLabel, active && styles.navLabelActive]}
                 >
                   {tab.label}
                 </Text>
