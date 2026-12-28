@@ -29,7 +29,7 @@ import { useDispatch } from "react-redux";
 import { login } from "../actions";
 import { showErrorToast, showSuccessToast } from "../utils/showToast";
 import React, { useEffect, useRef, useState } from "react";
-import apfdcllogo from "../../assets/apfdcllogo.png";
+import apfdcllogo from "../../assets/apfdmain.png";
 import bgVideo from "../../assets/videoplayback.mp4";
 
 const { width } = Dimensions.get("window");
@@ -124,8 +124,8 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
 
   // ── expo-video player ──
   const player = useVideoPlayer(bgVideo, (player) => {
-    player.loop = true;
-    player.muted = false;
+    player.loop = false;
+    player.muted = true;
     player.play();
   });
 
