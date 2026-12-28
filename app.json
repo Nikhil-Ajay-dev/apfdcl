@@ -1,10 +1,11 @@
+
 {
   "expo": {
     "name": "APFDCLApp",
     "slug": "APFDCLApp",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/apfdcllogo.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
@@ -18,19 +19,27 @@
           "alwaysUsageDescription": "Connect to Bluetooth receipt printers.",
           "protocols": ["com.anonymous.APFDCLApp"]
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "buildArchs": ["arm64-v8a"]
+          }
+        }
       ]
     ],
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/apfdcllogo.png",
+        "backgroundImage":"./assets/apfdcllogo.png",
+        "monochromeImage": "./assets/apfdcllogo.png"
       },
       "package": "com.anonymous.APFDCLApp"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon":"./assets/apfdcllogo.png"
     }
   }
 }
