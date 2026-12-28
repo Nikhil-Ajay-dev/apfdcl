@@ -322,13 +322,12 @@ const styles = StyleSheet.create({
   /* HEADER */
   header: {
     backgroundColor: "#c21e1e",
-    paddingTop: Platform.OS === "android" ? 38 : 48,
-    paddingBottom: 14,
     paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    textAlign:"center"
+    textAlign:"center",
+    height:40,
+    display:"flex",
+    justifyContent:"center",
+    alignContent:"center"
   },
   headerCircle: {
     width: 40,
