@@ -219,21 +219,19 @@ const SiteLayout = ({
   // };
 
   const showToast = (msg) => {
-  if (Platform.OS === "android") ToastAndroid.show(msg, ToastAndroid.SHORT);
-  else Alert.alert("", msg);
-};
+    if (Platform.OS === "android") ToastAndroid.show(msg, ToastAndroid.SHORT);
+    else Alert.alert("", msg);
+  };
 
-  const handleLogout = async() => {
-    
-          await storageRemove(USER_DETAILS_KEY);
-          showToast("Logged out");
-          if (navigation?.reset) {
-            navigation.reset({ index: 0, routes: [{ name: "Login" }] });
-          } else if (navigation?.navigate) {
-            navigation.navigate("Login");
-          }
-        }
-      
+  const handleLogout = async () => {
+    await storageRemove(USER_DETAILS_KEY);
+    showToast("Logged out");
+    if (navigation?.reset) {
+      navigation.reset({ index: 0, routes: [{ name: "Login" }] });
+    } else if (navigation?.navigate) {
+      navigation.navigate("Login");
+    }
+  };
 
   /* ── Hardware back button -> logout popup ── */
   useEffect(() => {
@@ -405,17 +403,16 @@ const SiteLayout = ({
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar backgroundColor="#eaf4ff" barStyle="dark-content" />
+    <LinearGradient
+      colors={["#d4f5e0", "#ffffff", "#ffffff", "#ffffff"]}
+      locations={[0, 0.28, 0.55, 1]}
+      start={{ x: 1, y: 0 }}
+      end={{ x: 0, y: 1 }}
+      style={styles.gradientBg}
+    >
+      <StatusBar backgroundColor="transparent" translucent barStyle="dark-content" />
 
-      {/* ================= GRADIENT BACKGROUND ================= */}
-      <LinearGradient
-        colors={["#d4f5e0", "#ffffff", "#ffffff", "#ffffff"]}
-        locations={[0, 0.28, 0.55, 1]}
-        start={{ x: 1, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={styles.gradientBg}
-      >
+      <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
         <View style={styles.container}>
           {/* ================= TOP HEADER ================= */}
           {/* Home: greeting only. Non-Home: Back + Home buttons. */}
@@ -664,7 +661,7 @@ const SiteLayout = ({
             })}
           </View>
         </View>
-      </LinearGradient>
+      </SafeAreaView>
 
       {/* LOGOUT CONFIRMATION MODAL */}
       <Modal
@@ -696,7 +693,7 @@ const SiteLayout = ({
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </LinearGradient>
   );
 };
 
@@ -705,7 +702,7 @@ export default SiteLayout;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "whitesmoke",
+    backgroundColor: "transparent",
   },
   gradientBg: {
     flex: 1,
