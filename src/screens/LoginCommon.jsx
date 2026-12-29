@@ -124,7 +124,7 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
 
   // ── expo-video player ──
   const player = useVideoPlayer(bgVideo, (player) => {
-    player.loop = false;
+    player.loop = true;
     player.muted = true;
     player.play();
   });
