@@ -200,7 +200,6 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
     };
 
     // Persist details to localStorage so SiteLayout + booking can reuse them
-    await saveUserDetails(payload);
 
     try {
       const response = await myAxiosLogin.post(SENDOTP, payload);
@@ -309,6 +308,9 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
 
       if (response.status === 200 || response.status === 201) {
         setShowOtpModal(false);
+
+    // await saveUserDetails(payload);
+
 
         // Keep the stored details in sync after successful verification
         await saveUserDetails({

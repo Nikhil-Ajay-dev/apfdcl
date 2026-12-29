@@ -26,20 +26,20 @@ export const myAxiosLogin = axios.create({
   headers: {},
 });
 
-myAxios.interceptors.request.use(
-  (config) => {
-    const state = store.getState();
-    const accessToken = state.LoginReducer.token;
-    if (accessToken) {
-      config.headers["Authorization"] = `Bearer ${accessToken}`;
-    }
+// myAxios.interceptors.request.use(
+//   (config) => {
+//     const state = store.getState();
+//     const accessToken = state.LoginReducer.token;
+//     if (accessToken) {
+//       config.headers["Authorization"] = `Bearer ${accessToken}`;
+//     }
 
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  },
-);
+//     return config;
+//   },
+//   (error) => {
+//     return Promise.reject(error);
+//   },
+// );
 
 const getCurrentTimestamp = () => {
   const now = new Date();
