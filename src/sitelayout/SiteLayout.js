@@ -14,7 +14,7 @@ import {
   Alert,
   ToastAndroid,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -96,6 +96,7 @@ const SiteLayout = ({
 }) => {
   const dispatch = useDispatch();
   const state = useSelector((s) => s.LoginReducer);
+  const insets = useSafeAreaInsets();
 
   const {
     username,
@@ -208,15 +209,6 @@ const SiteLayout = ({
       });
     }
   }, [navigation]);
-
-  // const handleLogout = async () => {
-  //   await storageRemove(USER_DETAILS_KEY);
-  //   if (navigation?.reset) {
-  //     navigation.reset({ index: 0, routes: [{ name: "Login" }] });
-  //   } else if (navigation?.navigate) {
-  //     navigation.navigate("Login");
-  //   }
-  // };
 
   const showToast = (msg) => {
     if (Platform.OS === "android") ToastAndroid.show(msg, ToastAndroid.SHORT);
@@ -402,6 +394,9 @@ const SiteLayout = ({
     navigation?.navigate?.("Home");
   };
 
+  // Bottom safe-area inset (fallback to 0 on web)
+  const bottomInset = insets?.bottom || 0;
+
   return (
     <LinearGradient
       colors={["#d4f5e0", "#ffffff", "#ffffff", "#ffffff"]}
@@ -412,10 +407,10 @@ const SiteLayout = ({
     >
       <StatusBar backgroundColor="transparent" translucent barStyle="dark-content" />
 
-      <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+      {/* Include bottom edge so content respects home indicator */}
+      <SafeAreaView style={styles.safeArea} edges={["top", "left", "right", "bottom"]}>
         <View style={styles.container}>
           {/* ================= TOP HEADER ================= */}
-          {/* Home: greeting only. Non-Home: Back + Home buttons. */}
           {isHomeScreen ? (
             <View style={styles.topHeader}>
               <View style={styles.topHeaderCopy}>
@@ -526,7 +521,11 @@ const SiteLayout = ({
           <ScrollView
             style={styles.body}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.bodyContent}
+            contentContainerStyle={[
+              styles.bodyContent,
+              // Extra padding so content isn't hidden behind bottom nav
+              { paddingBottom: 24 + bottomInset },
+            ]}
           >
             {servicesVisible && (
               <View style={styles.servicesDrawer}>
@@ -630,7 +629,13 @@ const SiteLayout = ({
           </ScrollView>
 
           {/* ================= BOTTOM RED NAVIGATION ================= */}
-          <View style={styles.bottomNav}>
+          <View
+            style={[
+              styles.bottomNav,
+              // Add bottom inset padding so nav isn't cut off by gesture bar
+              { height: 76 },
+            ]}
+          >
             {BOTTOM_TABS.map((tab) => {
               const active =
                 (currentScreenName === "SunkaramettaBooking" ||
@@ -992,12 +997,10 @@ const styles = StyleSheet.create({
 
   /* BOTTOM RED NAV */
   bottomNav: {
-    height: 76,
     backgroundColor: "#d32019",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-around",
-    paddingBottom: Platform.OS === "ios" ? 10 : 4,
     elevation: 12,
     shadowColor: "#000",
     shadowOpacity: 0.2,
