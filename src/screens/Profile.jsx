@@ -1,3 +1,4 @@
+
 import React, { useState, useCallback } from "react";
 import {
   View,
@@ -10,13 +11,15 @@ import {
   Alert,
   Platform,
   ToastAndroid,
+  Modal,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { FontAwesome as Icon } from "@expo/vector-icons";
 
 /* ============================================================
-   LOCAL STORAGE (same key used by LoginCommon + SiteLayout)
+   LOCAL STORAGE
    ============================================================ */
+
 const USER_DETAILS_KEY = "apfdcl_user_details";
 
 const storageGet = async (key) => {
@@ -50,6 +53,7 @@ const storageRemove = async (key) => {
 const getUserDetails = async () => {
   const raw = await storageGet(USER_DETAILS_KEY);
   if (!raw) return null;
+
   try {
     return JSON.parse(raw);
   } catch (e) {
@@ -58,13 +62,17 @@ const getUserDetails = async () => {
 };
 
 const showToast = (msg) => {
-  if (Platform.OS === "android") ToastAndroid.show(msg, ToastAndroid.SHORT);
-  else Alert.alert("", msg);
+  if (Platform.OS === "android") {
+    ToastAndroid.show(msg, ToastAndroid.SHORT);
+  } else {
+    Alert.alert("", msg);
+  }
 };
 
 /* ============================================================
-   Profile Screen
+   PROFILE SCREEN
    ============================================================ */
+
 const ProfileScreen = ({ navigation, route }) => {
   const [user, setUser] = useState({
     mobileNumber: "",
@@ -74,9 +82,13 @@ const ProfileScreen = ({ navigation, route }) => {
     gender: "",
   });
 
+  // Logout modal visibility
+  const [logoutVisible, setLogoutVisible] = useState(false);
+
   const loadUserFromCache = useCallback(async () => {
     const cached = await getUserDetails();
     const params = route?.params || {};
+
     if (cached || params.mobileNumber || params.email) {
       setUser({
         mobileNumber: cached?.mobileNumber || params.mobileNumber || "",
@@ -99,7 +111,6 @@ const ProfileScreen = ({ navigation, route }) => {
   );
 
   const handleEdit = () => {
-    // Navigate to edit screen if available; otherwise alert
     if (navigation?.navigate) {
       try {
         navigation.navigate("EditProfile", { user });
@@ -108,26 +119,31 @@ const ProfileScreen = ({ navigation, route }) => {
         // fall through
       }
     }
+
     showToast("Edit profile coming soon");
   };
 
+  // Open logout confirmation modal
   const handleLogout = () => {
-    Alert.alert("Log Out", "Are you sure you want to log out?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Log Out",
-        style: "destructive",
-        onPress: async () => {
-          await storageRemove(USER_DETAILS_KEY);
-          showToast("Logged out");
-          if (navigation?.reset) {
-            navigation.reset({ index: 0, routes: [{ name: "Login" }] });
-          } else if (navigation?.navigate) {
-            navigation.navigate("Login");
-          }
-        },
-      },
-    ]);
+    setLogoutVisible(true);
+  };
+
+  // Confirm logout
+  const confirmLogout = async () => {
+    setLogoutVisible(false);
+
+    await storageRemove(USER_DETAILS_KEY);
+
+    showToast("Logged out");
+
+    if (navigation?.reset) {
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "Login" }],
+      });
+    } else if (navigation?.navigate) {
+      navigation.navigate("Login");
+    }
   };
 
   const handleDeleteAccount = () => {
@@ -142,8 +158,12 @@ const ProfileScreen = ({ navigation, route }) => {
           onPress: async () => {
             await storageRemove(USER_DETAILS_KEY);
             showToast("Account details deleted");
+
             if (navigation?.reset) {
-              navigation.reset({ index: 0, routes: [{ name: "Login" }] });
+              navigation.reset({
+                index: 0,
+                routes: [{ name: "Login" }],
+              });
             } else if (navigation?.navigate) {
               navigation.navigate("Login");
             }
@@ -157,7 +177,10 @@ const ProfileScreen = ({ navigation, route }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="light-content" backgroundColor="#c21e1e" />
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor="#c21e1e"
+      />
 
       {/* ================= HEADER ================= */}
 
@@ -166,140 +189,178 @@ const ProfileScreen = ({ navigation, route }) => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* ================= AVATAR / EDIT CARD ================= */}
-       <View style={styles.topCard}>
-  {/* Avatar */}
-  <View style={styles.avatarWrap}>
-    <View style={styles.avatarOuter}>
-      <Image
-        source={{
-          uri: "https://cdn-icons-png.flaticon.com/512/4140/4140048.png",
-        }}
-        style={styles.avatar}
-        resizeMode="cover"
-      />
-    </View>
-  </View>
+        {/* ================= AVATAR / PROFILE CARD ================= */}
 
-  {/* Name */}
-  <View style={styles.contactRow}>
-    <View style={[styles.contactIcon, { backgroundColor: "#219653" }]}>
-      <Icon name="user" size={18} color="#fff" />
-    </View>
-    <Text style={styles.contactText}>
-      {displayName || "Name"}
-    </Text>
-  </View>
+        <View style={styles.topCard}>
+          {/* Avatar */}
+          <View style={styles.avatarWrap}>
+            <View style={styles.avatarOuter}>
+              <Image
+                source={{
+                  uri: "https://cdn-icons-png.flaticon.com/512/4140/4140048.png",
+                }}
+                style={styles.avatar}
+                resizeMode="cover"
+              />
+            </View>
+          </View>
 
-  <View style={styles.divider} />
+          {/* Name */}
+          <View style={styles.contactRow}>
+            <View
+              style={[
+                styles.contactIcon,
+                { backgroundColor: "#219653" },
+              ]}
+            >
+              <Icon name="user" size={18} color="#fff" />
+            </View>
 
-  {/* Date of Birth */}
-  <View style={styles.contactRow}>
-    <View style={[styles.contactIcon, { backgroundColor: "#e67e22" }]}>
-      <Icon name="calendar" size={18} color="#fff" />
-    </View>
-    <Text style={styles.contactText}>
-      {user.dateOfBirth || "Date of Birth"}
-    </Text>
-  </View>
+            <Text style={styles.contactText}>
+              {displayName || "Name"}
+            </Text>
+          </View>
 
-  <View style={styles.divider} />
+          <View style={styles.divider} />
 
-  {/* Gender */}
-  <View style={styles.contactRow}>
-    <View style={[styles.contactIcon, { backgroundColor: "#8e44ad" }]}>
-      <Icon name="venus-mars" size={18} color="#fff" />
-    </View>
-    <Text style={styles.contactText}>
-      {user.gender || "Gender"}
-    </Text>
-  </View>
+          {/* Date of Birth */}
+          <View style={styles.contactRow}>
+            <View
+              style={[
+                styles.contactIcon,
+                { backgroundColor: "#e67e22" },
+              ]}
+            >
+              <Icon name="calendar" size={18} color="#fff" />
+            </View>
 
-  <View style={styles.divider} />
+            <Text style={styles.contactText}>
+              {user.dateOfBirth || "Date of Birth"}
+            </Text>
+          </View>
 
-  {/* Mobile */}
-  <View style={styles.contactRow}>
-    <View style={[styles.contactIcon, { backgroundColor: "#f1c40f" }]}>
-      <Icon name="phone" size={18} color="#fff" />
-    </View>
-    <Text style={styles.contactText}>
-      {user.mobileNumber || "Mobile Number"}
-    </Text>
-  </View>
+          <View style={styles.divider} />
 
-  <View style={styles.divider} />
+          {/* Gender */}
+          <View style={styles.contactRow}>
+            <View
+              style={[
+                styles.contactIcon,
+                { backgroundColor: "#8e44ad" },
+              ]}
+            >
+              <Icon name="venus-mars" size={18} color="#fff" />
+            </View>
 
-  {/* Email */}
-  <View style={styles.contactRow}>
-    <View style={[styles.contactIcon, { backgroundColor: "#3498db" }]}>
-      <Icon name="envelope" size={18} color="#fff" />
-    </View>
-    <Text style={styles.contactText}>
-      {user.email || "Email"}
-    </Text>
-  </View>
+            <Text style={styles.contactText}>
+              {user.gender || "Gender"}
+            </Text>
+          </View>
 
-   <View style={styles.actionCard}>
-          <TouchableOpacity
-            style={styles.logoutBtn}
-            onPress={handleLogout}
-            activeOpacity={0.85}
-          >
-            <Icon name="sign-out" size={16} color="#fff" />
-            <Text style={styles.logoutText}>Log Out</Text>
-          </TouchableOpacity>
+          <View style={styles.divider} />
 
-         
+          {/* Mobile */}
+          <View style={styles.contactRow}>
+            <View
+              style={[
+                styles.contactIcon,
+                { backgroundColor: "#f1c40f" },
+              ]}
+            >
+              <Icon name="phone" size={18} color="#fff" />
+            </View>
+
+            <Text style={styles.contactText}>
+              {user.mobileNumber || "Mobile Number"}
+            </Text>
+          </View>
+
+          <View style={styles.divider} />
+
+          {/* Email */}
+          <View style={styles.contactRow}>
+            <View
+              style={[
+                styles.contactIcon,
+                { backgroundColor: "#3498db" },
+              ]}
+            >
+              <Icon name="envelope" size={18} color="#fff" />
+            </View>
+
+            <Text style={styles.contactText}>
+              {user.email || "Email"}
+            </Text>
+          </View>
+
+          {/* Logout Button */}
+          <View style={styles.actionCard}>
+            <TouchableOpacity
+              style={styles.logoutBtn}
+              onPress={handleLogout}
+              activeOpacity={0.85}
+            >
+              <Icon name="sign-out" size={16} color="#fff" />
+              <Text style={styles.logoutText}>Log Out</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-
-  {/* Edit Button */}
-  
-</View>
 
         {/* ================= PERSONAL INFO ================= */}
-        {/* <View style={styles.sectionHeaderRow}>
-          <View style={styles.sectionIconWrap}>
-            <Icon name="user-o" size={14} color="#d9534f" />
-          </View>
-          <Text style={styles.sectionTitle}>Personal Info</Text>
-        </View>
-
-        <View style={styles.card}>
-          <View style={styles.personalRow}>
-            <View style={[styles.tile, styles.tileBlue]}>
-              <View style={[styles.tileIcon, { backgroundColor: "#3b9fe0" }]}>
-                <Icon name="calendar" size={16} color="#fff" />
-              </View>
-              <Text style={styles.tileLabel}>
-                {user.dob ? user.dob : "DOB"}
-              </Text>
-            </View>
-
-            <View style={[styles.tile, styles.tilePink]}>
-              <View style={[styles.tileIcon, { backgroundColor: "#e53935" }]}>
-                <Icon name="genderless" size={16} color="#fff" />
-              </View>
-              <Text style={styles.tileLabel}>
-                {user.gender ? user.gender : "Gender"}
-              </Text>
-            </View>
-          </View>
-        </View> */}
-
-        {/* ================= CONTACT DETAILS ================= */}
-        {/* <View style={styles.sectionHeaderRow}>
-          <View style={styles.sectionIconWrap}>
-            <Icon name="phone" size={14} color="#d9534f" />
-          </View>
-          <Text style={styles.sectionTitle}>Contact Details</Text>
-        </View> */}
-
-        
 
         {/* ================= ACTIONS ================= */}
       </ScrollView>
 
-     
+      {/* ================= LOGOUT CONFIRMATION MODAL ================= */}
+
+      <Modal
+        visible={logoutVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setLogoutVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>
+              Confirm Logout
+            </Text>
+
+            <Text style={styles.modalMessage}>
+              Are you sure you want to logout?
+            </Text>
+
+            <View style={styles.modalButtons}>
+              {/* Cancel Button */}
+              <TouchableOpacity
+                style={[
+                  styles.modalButton,
+                  styles.cancelButton,
+                ]}
+                onPress={() => setLogoutVisible(false)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.cancelButtonText}>
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+
+              {/* Logout Button */}
+              <TouchableOpacity
+                style={[
+                  styles.modalButton,
+                  styles.confirmButton,
+                ]}
+                onPress={confirmLogout}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.confirmButtonText}>
+                  Logout
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -307,21 +368,27 @@ const ProfileScreen = ({ navigation, route }) => {
 export default ProfileScreen;
 
 /* ============================================================
-   Styles
+   STYLES
    ============================================================ */
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#f4f5f7" },
+  screen: {
+    flex: 1,
+    backgroundColor: "#f4f5f7",
+  },
 
   /* HEADER */
+
   header: {
     backgroundColor: "#c21e1e",
     paddingHorizontal: 14,
-    textAlign:"center",
-    height:40,
-    display:"flex",
-    justifyContent:"center",
-    alignContent:"center"
+    textAlign: "center",
+    height: 40,
+    display: "flex",
+    justifyContent: "center",
+    alignContent: "center",
   },
+
   headerCircle: {
     width: 40,
     height: 40,
@@ -330,23 +397,32 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+
   headerLangText: {
     fontSize: 11,
     fontWeight: "800",
     color: "#c21e1e",
     lineHeight: 13,
   },
+
   headerTitle: {
     color: "#fff",
     fontSize: 20,
     fontWeight: "700",
-    textAlign:"center"
+    textAlign: "center",
   },
 
-  scroll: { flex: 1 },
-  scrollContent: { padding: 16, paddingBottom: 100 },
+  scroll: {
+    flex: 1,
+  },
+
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 100,
+  },
 
   /* TOP CARD */
+
   topCard: {
     backgroundColor: "#fff",
     borderRadius: 16,
@@ -357,12 +433,17 @@ const styles = StyleSheet.create({
     shadowColor: "#000",
     shadowOpacity: 0.08,
     shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
   },
+
   avatarWrap: {
     width: "100%",
     alignItems: "center",
   },
+
   avatarOuter: {
     width: 140,
     height: 140,
@@ -376,16 +457,25 @@ const styles = StyleSheet.create({
     shadowColor: "#000",
     shadowOpacity: 0.12,
     shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
     overflow: "hidden",
   },
-  avatar: { width: "100%", height: "100%" },
+
+  avatar: {
+    width: "100%",
+    height: "100%",
+  },
+
   nameText: {
     fontSize: 16,
     fontWeight: "700",
     color: "#1f2937",
     marginTop: 12,
   },
+
   editBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -396,6 +486,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-end",
     marginTop: 10,
   },
+
   editBtnText: {
     color: "#b52b2b",
     fontSize: 14,
@@ -403,12 +494,14 @@ const styles = StyleSheet.create({
   },
 
   /* SECTION HEADERS */
+
   sectionHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
     marginTop: 18,
     marginBottom: 10,
   },
+
   sectionIconWrap: {
     width: 30,
     height: 30,
@@ -418,6 +511,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: 8,
   },
+
   sectionTitle: {
     fontSize: 16,
     fontWeight: "700",
@@ -425,6 +519,7 @@ const styles = StyleSheet.create({
   },
 
   /* PERSONAL INFO CARD */
+
   card: {
     backgroundColor: "#fff",
     borderRadius: 14,
@@ -433,12 +528,17 @@ const styles = StyleSheet.create({
     shadowColor: "#000",
     shadowOpacity: 0.06,
     shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
   },
+
   personalRow: {
     flexDirection: "row",
     justifyContent: "space-between",
   },
+
   tile: {
     flex: 1,
     flexDirection: "row",
@@ -447,8 +547,17 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 12,
   },
-  tileBlue: { backgroundColor: "#eef5fb", marginRight: 8 },
-  tilePink: { backgroundColor: "#fdeeee", marginLeft: 8 },
+
+  tileBlue: {
+    backgroundColor: "#eef5fb",
+    marginRight: 8,
+  },
+
+  tilePink: {
+    backgroundColor: "#fdeeee",
+    marginLeft: 8,
+  },
+
   tileIcon: {
     width: 34,
     height: 34,
@@ -457,6 +566,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: 10,
   },
+
   tileLabel: {
     fontSize: 13,
     color: "#6b7280",
@@ -465,6 +575,7 @@ const styles = StyleSheet.create({
   },
 
   /* CONTACT CARD */
+
   contactCard: {
     backgroundColor: "#fff",
     borderRadius: 14,
@@ -474,13 +585,18 @@ const styles = StyleSheet.create({
     shadowColor: "#000",
     shadowOpacity: 0.06,
     shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
   },
+
   contactRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 14,
   },
+
   contactIcon: {
     width: 44,
     height: 44,
@@ -489,12 +605,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: 14,
   },
+
   contactText: {
     fontSize: 14,
     color: "#6b7280",
     fontWeight: "600",
     flex: 1,
   },
+
   divider: {
     height: 1,
     backgroundColor: "#e5e7eb",
@@ -502,6 +620,7 @@ const styles = StyleSheet.create({
   },
 
   /* ACTION CARD */
+
   actionCard: {
     backgroundColor: "#fff",
     borderRadius: 14,
@@ -513,8 +632,12 @@ const styles = StyleSheet.create({
     shadowColor: "#000",
     shadowOpacity: 0.06,
     shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
   },
+
   logoutBtn: {
     flex: 1,
     flexDirection: "row",
@@ -525,12 +648,14 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     marginRight: 8,
   },
+
   logoutText: {
     color: "#fff",
     fontSize: 14,
     fontWeight: "700",
     marginLeft: 8,
   },
+
   deleteBtn: {
     flex: 1,
     flexDirection: "row",
@@ -541,6 +666,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     marginLeft: 8,
   },
+
   deleteText: {
     color: "#d9534f",
     fontSize: 14,
@@ -548,7 +674,83 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
 
+  /* LOGOUT MODAL */
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.55)",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 25,
+  },
+
+  modalContent: {
+    width: "100%",
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 22,
+    elevation: 8,
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+  },
+
+  modalTitle: {
+    fontSize: 19,
+    fontWeight: "700",
+    color: "#222",
+    textAlign: "center",
+    marginBottom: 12,
+  },
+
+  modalMessage: {
+    fontSize: 14,
+    color: "#666",
+    textAlign: "center",
+    lineHeight: 21,
+    marginBottom: 24,
+  },
+
+  modalButtons: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+
+  modalButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  cancelButton: {
+    backgroundColor: "#eeeeee",
+  },
+
+  cancelButtonText: {
+    color: "#444",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+
+  confirmButton: {
+    backgroundColor: "red",
+  },
+
+  confirmButtonText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+
   /* BOTTOM BAR */
+
   bottomBar: {
     backgroundColor: "#c21e1e",
     flexDirection: "row",
@@ -559,17 +761,20 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 16,
     paddingBottom: Platform.OS === "ios" ? 22 : 8,
   },
+
   bottomItem: {
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 10,
   },
+
   bottomLabel: {
     color: "#ffd7d7",
     fontSize: 11,
     marginTop: 3,
     fontWeight: "600",
   },
+
   bottomLabelActive: {
     color: "#fff",
     fontWeight: "800",
