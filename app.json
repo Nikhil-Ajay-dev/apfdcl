@@ -9,7 +9,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "in.gov.ap.apfdcl"
+      "bundleIdentifier": "ingov.ap.apfdcl"
     },
     "plugins": [
       [
@@ -17,7 +17,7 @@
         {
           "peripheralUsageDescription": "Connect to Bluetooth receipt printers.",
           "alwaysUsageDescription": "Connect to Bluetooth receipt printers.",
-          "protocols": ["in.gov.ap.apfdcl"]
+          "protocols": ["ingov.ap.apfdcl"]
         }
       ],
       [
@@ -36,7 +36,7 @@
         "backgroundImage":"./assets/apfdcllogo.png",
         "monochromeImage": "./assets/apfdcllogo.png"
       },
-      "package": "in.gov.ap.apfdcl"
+      "package": "ingov.ap.apfdcl"
     },
     "web": {
       "favicon":"./assets/apfdcllogo.png"
