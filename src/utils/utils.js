@@ -214,6 +214,8 @@ export const PUBLICFEEDBACKREPORT = "api/user/publicFeedbackReport";
 export const SUNKARAMETTATICKETDETAILS =
   "api/user/sunkaramitta/booking/full-details?bookingNumber=";
   export const MYBOOKINGS = "/api/open/sunkaramitta/booking/full-details?mobileNumber="
+  export const SUBMIT_FEEDBACK = "/api/open/submitfeedback"
+
 
 
 

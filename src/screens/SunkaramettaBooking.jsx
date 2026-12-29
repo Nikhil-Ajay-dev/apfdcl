@@ -18,7 +18,7 @@ import {
 } from "react-native";
 import { FormikProvider, useFormik } from "formik";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import * as Print from "expo-print";
 import { FontAwesome as Icon } from "@expo/vector-icons";
 import sunkaraimage from "../../assets/image.png";
@@ -31,6 +31,7 @@ import {
   CREATESUNKARAMETTABOOKING,
   SUNKARAMETTAPAYMENT,
   SUNKARAMETTA_PAYMENT_CALLBACK_URL,
+  SUBMIT_FEEDBACK,
 } from "../utils/utils";
 import { Picker } from "@react-native-picker/picker";
 
@@ -301,6 +302,12 @@ const SunkaramettaPublicTicketing = () => {
     visitorName: "",
   });
   const [userDetailsLoaded, setUserDetailsLoaded] = useState(false);
+
+  // ── Feedback state ──
+  const [fbRating, setFbRating] = useState("");
+  const [fbRemarks, setFbRemarks] = useState("");
+  const [fbSubmitting, setFbSubmitting] = useState(false);
+  const [fbSubmitted, setFbSubmitted] = useState(false);
 
   // ticking "now"
   const [now, setNow] = useState(new Date());
@@ -707,9 +714,7 @@ const SunkaramettaPublicTicketing = () => {
   };
 
   /* ============================================================
-     CHANGED: redirectToHdfcSmartGateway now navigates to the
-     in-app WebViewScreen (wrapped in SiteLayout) instead of
-     opening the external browser.
+     redirectToHdfcSmartGateway — navigates to in-app WebViewScreen
      ============================================================ */
   const redirectToHdfcSmartGateway = async (responseData, finalTicket) => {
     const paymentUrl =
@@ -732,7 +737,6 @@ const SunkaramettaPublicTicketing = () => {
       );
     }
 
-    // Navigate to in-app WebViewScreen (wrapped in SiteLayout via Routes)
     navigation.navigate("WebViewScreen", {
       url: paymentUrl,
       redirectToMyBookings: true,
@@ -749,7 +753,6 @@ const SunkaramettaPublicTicketing = () => {
       return;
     }
 
-    // Ensure we have the required user details from cache
     const latestStored = (await getUserDetails()) || {};
     const emailToUse =
       latestStored.email || visitorValues?.email || visitorFormik.values.email;
@@ -777,7 +780,6 @@ const SunkaramettaPublicTicketing = () => {
       const [dd, mm, yyyy] = (bookingData?.visitDate || "").split("-");
       const visitDateAPI = `${yyyy}-${mm}-${dd}`;
 
-      // ── Booking payload — exactly what the API expects ──
       const bookingPayload = {
         visitDate: visitDateAPI,
         slotId: Number(bookingData?.slot),
@@ -840,7 +842,6 @@ const SunkaramettaPublicTicketing = () => {
       setBookingData(finalTicket);
       setShowOtpModal(false);
 
-      // CHANGED: pass finalTicket so WebView can forward it to MyBookings
       await redirectToHdfcSmartGateway(paymentResult.data, finalTicket);
     } catch (err) {
       Alert.alert(
@@ -902,7 +903,6 @@ const SunkaramettaPublicTicketing = () => {
         visitorName: visitorValues.visitorName.trim(),
       });
       setPendingVisitorValues(visitorValues);
-      // Skip OTP — directly proceed to booking + payment
       await proceedToPayment(visitorValues);
     },
   });
@@ -916,6 +916,76 @@ const SunkaramettaPublicTicketing = () => {
     : "";
 
   const hasTickets = Number(values.adults) + Number(values.childerns) > 0;
+
+  /* ============================================================
+     Feedback submission — calls SUBMIT_FEEDBACK directly (no token API)
+     ============================================================ */
+  const submitFeedback = async () => {
+    if (!fbRating) {
+      showToast("Please select a feedback rating.");
+      return;
+    }
+    if (!fbRemarks.trim()) {
+      showToast("Please enter your remarks.");
+      return;
+    }
+
+    // Resolve username / userId from store (LoginReducer) or cached details
+    let username = "";
+    let userId = "";
+    try {
+      const state = store.getState?.() || {};
+      const login = state?.LoginReducer || {};
+      username = login.username || login.userName || "";
+      userId = login.userId || login.id || "";
+    } catch (_e) {
+      // fall back to cached details below
+    }
+    if (!username || !userId) {
+      const cached = (await getUserDetails()) || {};
+      username =
+        username ||
+        cached.visitorName ||
+        visitorFormik.values.visitorName ||
+        "Guest";
+      userId =
+        userId ||
+        cached.mobileNumber ||
+        visitorFormik.values.mobile ||
+        "GUEST";
+    }
+
+    try {
+      setFbSubmitting(true);
+      const response = await commonAPICall(
+        SUBMIT_FEEDBACK,
+        {
+          status: fbRating,
+          remarks: fbRemarks.trim(),
+          username,
+          userId,
+        },
+        "post",
+        dispatch
+      );
+
+      if (response.status === 200) {
+        showToast("Feedback submitted successfully");
+        setFbSubmitted(true);
+        setFbRating("");
+        setFbRemarks("");
+      } else {
+        showToast(
+          response?.data?.message || "Failed to submit the feedback"
+        );
+      }
+    } catch (error) {
+      console.error("Feedback submission error:", error?.message);
+      showToast("Something went wrong");
+    } finally {
+      setFbSubmitting(false);
+    }
+  };
 
   /* ============================================================
      Download ticket (print)
@@ -1013,6 +1083,16 @@ const SunkaramettaPublicTicketing = () => {
       <Text style={styles.counterTotal}>₹{total}</Text>
     </View>
   );
+
+  /* ============================================================
+     Feedback Rating Options
+     ============================================================ */
+  const FEEDBACK_OPTIONS = [
+    { value: "excellent", label: "Excellent", icon: "star" },
+    { value: "good", label: "Good", icon: "thumbs-up" },
+    { value: "average", label: "Average", icon: "meh-o" },
+    { value: "poor", label: "Poor", icon: "thumbs-down" },
+  ];
 
   /* ============================================================
      RENDER
@@ -1142,32 +1222,127 @@ const SunkaramettaPublicTicketing = () => {
           {/* ================= FEEDBACK TAB ================= */}
           {activeTab === "feedback" && (
             <View style={styles.tabContent}>
-              <Text style={styles.aboutHeading}>We'd love your feedback</Text>
-              <Text style={styles.aboutText}>
-                Share your experience so we can improve visitor services at
-                Sunkarametta's Coffee Trail.
-              </Text>
-              <TouchableOpacity
-                style={styles.feedbackBtn}
-                onPress={() =>
-                  Linking.openURL(
-                    "mailto:feedback@apfdcl.ap.gov.in?subject=Sunkarametta%20Feedback"
-                  )
-                }
-              >
-                <Icon name="envelope-o" size={15} color="#fff" />
-                <Text style={styles.feedbackBtnText}> Send Feedback</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.feedbackBtn,
-                  { backgroundColor: "#0d7a63", marginTop: 10 },
-                ]}
-                onPress={() => Linking.openURL("tel:+919390538593")}
-              >
-                <Icon name="phone" size={15} color="#fff" />
-                <Text style={styles.feedbackBtnText}> Call Support</Text>
-              </TouchableOpacity>
+              <View style={styles.feedbackHeader}>
+                <Icon name="comments-o" size={22} color="#fb641b" />
+                <Text style={styles.feedbackHeading}>
+                  {" "}
+                  Provide feedback to enhance the software experience.
+                </Text>
+              </View>
+
+              {fbSubmitted ? (
+                <View style={styles.feedbackSuccessCard}>
+                  <Icon name="check-circle" size={40} color="#16a34a" />
+                  <Text style={styles.feedbackSuccessTitle}>
+                    Thank you for your feedback!
+                  </Text>
+                  <Text style={styles.feedbackSuccessSub}>
+                    Your valuable input helps us improve the visitor experience.
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.feedbackAgainBtn}
+                    onPress={() => setFbSubmitted(false)}
+                  >
+                    <Text style={styles.feedbackAgainText}>
+                      Submit Another Feedback
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View style={styles.feedbackCard}>
+                  <Text style={styles.feedbackLabel}>
+                    How was your experience?{" "}
+                    <Text style={{ color: "red" }}>*</Text>
+                  </Text>
+
+                  <View style={styles.ratingRow}>
+                    {FEEDBACK_OPTIONS.map((opt) => {
+                      const selected = fbRating === opt.value;
+                      return (
+                        <TouchableOpacity
+                          key={opt.value}
+                          style={[
+                            styles.ratingOption,
+                            selected && styles.ratingOptionSelected,
+                          ]}
+                          onPress={() => setFbRating(opt.value)}
+                          activeOpacity={0.8}
+                        >
+                          <Icon
+                            name={opt.icon}
+                            size={18}
+                            color={selected ? "#fff" : "#d32f2f"}
+                          />
+                          <Text
+                            style={[
+                              styles.ratingOptionText,
+                              selected && { color: "#fff" },
+                            ]}
+                          >
+                            {opt.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+
+                  <Text style={styles.feedbackLabel}>
+                    Remarks <Text style={{ color: "red" }}>*</Text>
+                  </Text>
+                  <TextInput
+                    style={styles.feedbackInput}
+                    multiline
+                    numberOfLines={5}
+                    maxLength={200}
+                    value={fbRemarks}
+                    onChangeText={setFbRemarks}
+                    placeholder="Give your valuable feedback"
+                    placeholderTextColor="#94a3b8"
+                    textAlignVertical="top"
+                  />
+                  <Text style={styles.feedbackCharCount}>
+                    {fbRemarks.length}/200
+                  </Text>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.feedbackSubmitBtn,
+                      (fbSubmitting || !fbRating || !fbRemarks.trim()) &&
+                        { opacity: 0.6 },
+                    ]}
+                    onPress={submitFeedback}
+                    disabled={
+                      fbSubmitting || !fbRating || !fbRemarks.trim()
+                    }
+                    activeOpacity={0.9}
+                  >
+                    {fbSubmitting ? (
+                      <ActivityIndicator size="small" color="#fff" />
+                    ) : (
+                      <>
+                        <Icon name="check" size={14} color="#fff" />
+                        <Text style={styles.feedbackSubmitText}>
+                          {" "}
+                          Submit Feedback
+                        </Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+
+                  <View style={styles.feedbackHelpRow}>
+                    <TouchableOpacity
+                      style={styles.feedbackHelpBtn}
+                      onPress={() => Linking.openURL("tel:+919390538593")}
+                    >
+                      <Icon name="phone" size={13} color="#0d7a63" />
+                      <Text style={styles.feedbackHelpText}>
+                        {" "}
+                        Call Support
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              )}
             </View>
           )}
 
@@ -2112,16 +2287,151 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   aboutLink: { fontSize: 13, color: "#1f8a4c", fontWeight: "700" },
-  feedbackBtn: {
+
+  /* FEEDBACK */
+  feedbackHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 14,
+  },
+  feedbackHeading: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#fb641b",
+    flex: 1,
+  },
+  feedbackCard: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#e5e7eb",
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  feedbackLabel: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#1e293b",
+    marginBottom: 8,
+    marginTop: 8,
+  },
+  ratingRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    marginBottom: 6,
+  },
+  ratingOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: "#fca5a5",
+    backgroundColor: "#fff5f5",
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  ratingOptionSelected: {
+    backgroundColor: "#d32f2f",
+    borderColor: "#d32f2f",
+  },
+  ratingOptionText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#b91c1c",
+    marginLeft: 6,
+  },
+  feedbackInput: {
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: "#1e293b",
+    backgroundColor: "#f9fbfe",
+    minHeight: 120,
+  },
+  feedbackCharCount: {
+    fontSize: 11,
+    color: "#94a3b8",
+    textAlign: "right",
+    marginTop: 4,
+  },
+  feedbackSubmitBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#d32f2f",
-    paddingVertical: 12,
-    borderRadius: 10,
+    backgroundColor: "#1f8a4c",
+    paddingVertical: 14,
+    borderRadius: 12,
+    marginTop: 16,
+  },
+  feedbackSubmitText: {
+    color: "#fff",
+    fontWeight: "800",
+    fontSize: 15,
+  },
+  feedbackHelpRow: {
+    flexDirection: "row",
+    justifyContent: "center",
     marginTop: 14,
   },
-  feedbackBtnText: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  feedbackHelpBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    backgroundColor: "#f0fdf4",
+    borderWidth: 1,
+    borderColor: "#bbf7d0",
+  },
+  feedbackHelpText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#0d7a63",
+  },
+  feedbackSuccessCard: {
+    alignItems: "center",
+    backgroundColor: "#f0fdf4",
+    borderRadius: 16,
+    padding: 28,
+    borderWidth: 1,
+    borderColor: "#bbf7d0",
+  },
+  feedbackSuccessTitle: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: "#166534",
+    marginTop: 12,
+    textAlign: "center",
+  },
+  feedbackSuccessSub: {
+    fontSize: 13,
+    color: "#16a34a",
+    textAlign: "center",
+    marginTop: 6,
+    lineHeight: 19,
+  },
+  feedbackAgainBtn: {
+    marginTop: 18,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: "#1f8a4c",
+  },
+  feedbackAgainText: {
+    color: "#1f8a4c",
+    fontWeight: "700",
+    fontSize: 13,
+  },
 
   /* STEP WRAP */
   stepWrap: { paddingHorizontal: 16, paddingTop: 18 },
