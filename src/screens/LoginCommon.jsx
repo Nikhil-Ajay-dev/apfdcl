@@ -176,17 +176,17 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
     return valid;
   };
 
-  const logoutUser = async () => {
-    try {
-      await myAxios.get(`${LOGOUT_END_POINT}?type=HOMEPAGE`);
-    } catch (error) {
-      console.log("Logout skipped:", error?.message);
-    }
-  };
+  // const logoutUser = async () => {
+  //   try {
+  //     await myAxios.get(`${LOGOUT_END_POINT}?type=HOMEPAGE`);
+  //   } catch (error) {
+  //     console.log("Logout skipped:", error?.message);
+  //   }
+  // };
 
-  useEffect(() => {
-    logoutUser();
-  }, []);
+  // useEffect(() => {
+  //   logoutUser();
+  // }, []);
 
   // ── Send OTP ──
   const sendOtp = async () => {
