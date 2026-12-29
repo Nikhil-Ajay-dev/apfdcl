@@ -11,6 +11,8 @@ import {
   View,
   StatusBar,
   BackHandler,
+  Alert,
+  ToastAndroid,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -207,14 +209,31 @@ const SiteLayout = ({
     }
   }, [navigation]);
 
-  const handleLogout = async () => {
-    await storageRemove(USER_DETAILS_KEY);
-    if (navigation?.reset) {
-      navigation.reset({ index: 0, routes: [{ name: "Login" }] });
-    } else if (navigation?.navigate) {
-      navigation.navigate("Login");
-    }
-  };
+  // const handleLogout = async () => {
+  //   await storageRemove(USER_DETAILS_KEY);
+  //   if (navigation?.reset) {
+  //     navigation.reset({ index: 0, routes: [{ name: "Login" }] });
+  //   } else if (navigation?.navigate) {
+  //     navigation.navigate("Login");
+  //   }
+  // };
+
+  const showToast = (msg) => {
+  if (Platform.OS === "android") ToastAndroid.show(msg, ToastAndroid.SHORT);
+  else Alert.alert("", msg);
+};
+
+  const handleLogout = async() => {
+    
+          await storageRemove(USER_DETAILS_KEY);
+          showToast("Logged out");
+          if (navigation?.reset) {
+            navigation.reset({ index: 0, routes: [{ name: "Login" }] });
+          } else if (navigation?.navigate) {
+            navigation.navigate("Login");
+          }
+        }
+      
 
   /* ── Hardware back button -> logout popup ── */
   useEffect(() => {
