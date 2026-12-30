@@ -58,7 +58,8 @@ const storageGet = async (key) => {
     if (typeof localStorage !== "undefined") {
       return localStorage.getItem(key);
     }
-    const AsyncStorage = require("@react-native-async-storage/async-storage").default;
+    const AsyncStorage =
+      require("@react-native-async-storage/async-storage").default;
     return await AsyncStorage.getItem(key);
   } catch (e) {
     return null;
@@ -71,7 +72,8 @@ const storageSet = async (key, value) => {
       localStorage.setItem(key, value);
       return true;
     }
-    const AsyncStorage = require("@react-native-async-storage/async-storage").default;
+    const AsyncStorage =
+      require("@react-native-async-storage/async-storage").default;
     await AsyncStorage.setItem(key, value);
     return true;
   } catch (e) {
@@ -197,14 +199,14 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
         setShowOtpModal(true);
       } else {
         showErrorToast(
-          response?.data?.message || "Failed to send OTP. Please try again."
+          response?.data?.message || "Failed to send OTP. Please try again.",
         );
       }
     } catch (error) {
       if (error.response) {
         showErrorToast(
           error.response?.data?.message ||
-            "Failed to send OTP. Please try again."
+            "Failed to send OTP. Please try again.",
         );
       } else {
         showErrorToast(error.message || "Something went wrong");
@@ -256,7 +258,7 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
       showErrorToast(
         error?.response?.data?.message ||
           error.message ||
-          "Something went wrong"
+          "Something went wrong",
       );
     } finally {
       setOtpLoading(false);
@@ -284,7 +286,7 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
 
       const response = await myAxios.post(
         SUNKARAMETTAVERIFYOTP,
-        bookingPayload
+        bookingPayload,
       );
 
       if (response.status === 200 || response.status === 201) {
@@ -303,7 +305,7 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
         }
       } else {
         setOtpError(
-          response?.data?.message || "Invalid OTP. Please try again."
+          response?.data?.message || "Invalid OTP. Please try again.",
         );
       }
     } catch (error) {
@@ -494,13 +496,13 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
 
       {/* ── Official card pinned below, NOT covering the form ── */}
       <View style={styles.officialCard}>
-        <View style={styles.officialIcon}>
+        {/* <View style={styles.officialIcon}>
           <Ionicons name="shield-checkmark" size={25} color="#15803D" />
-        </View>
+        </View> */}
 
         <View style={styles.officialContent}>
           <Text style={styles.officialTitle}>
-            A.P. FOREST DEVELOPMENT CORPORATION LTD Govt of AndhraPradesh
+            A.P. FOREST DEVELOPMENT CORPORATION LTD {"\n"}Govt of AndhraPradesh
           </Text>
           <Text style={styles.officialTitle}>
             Official Mobile App(Website:https://apfdcl.ap.gov.in/)
@@ -823,11 +825,14 @@ const styles = StyleSheet.create({
 
   officialContent: {
     flex: 1,
-    paddingRight: 10,
+    display: "flex",
+
+    marginHorizontal: 10,
+    fontSize: 8,
   },
 
   officialTitle: {
-    fontSize: 12,
+    fontSize: 9,
     fontWeight: "700",
     color: "#166534",
   },
