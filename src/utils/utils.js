@@ -22,7 +22,7 @@ const STATIC_TOKEN =
 export const myAxios = axios.create({
   baseURL: base_url,
   headers: {
-    Authorization: `Bearer ${STATIC_TOKEN}`,
+    Authorization: `Bearer ${accessToken}`,
     "Content-Type": "application/json",
   },
 });

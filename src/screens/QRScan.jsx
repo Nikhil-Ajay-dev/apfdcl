@@ -122,6 +122,7 @@ export default function QRScan() {
       type = "failure";
 
       if (err.response) {
+        console.log(err)
         msg =
           err.response.data?.message === ""
             ? ""
