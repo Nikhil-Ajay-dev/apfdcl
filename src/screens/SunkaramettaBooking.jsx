@@ -835,7 +835,7 @@ const SunkaramettaPublicTicketing = () => {
   childCount: Number(bookingData?.childerns),
   visitorName: nameToUse,
 
-  sourceType: JSON.stringify(deviceMetadata),
+  sourceType: 'MOBILE APP-'+JSON.stringify(deviceMetadata),
 
 };
 
