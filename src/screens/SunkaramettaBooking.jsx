@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
+
 import {
   View,
   Text,
@@ -15,12 +16,22 @@ import {
   Linking,
   Platform,
   ToastAndroid,
+  Dimensions,
+  PixelRatio,
 } from "react-native";
+
 import { FormikProvider, useFormik } from "formik";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
+
 import * as Print from "expo-print";
+import * as Device from "expo-device";
+import * as Application from "expo-application";
+
+import Constants from "expo-constants";
+
 import { FontAwesome as Icon } from "@expo/vector-icons";
+
 import sunkaraimage from "../../assets/image.png";
 
 import {
@@ -32,7 +43,9 @@ import {
   SUNKARAMETTAPAYMENT,
   SUNKARAMETTA_PAYMENT_CALLBACK_URL,
   SUBMIT_FEEDBACK,
+  base_url,
 } from "../utils/utils";
+
 import { Picker } from "@react-native-picker/picker";
 
 const HERO_IMAGE =
@@ -683,6 +696,33 @@ const SunkaramettaPublicTicketing = () => {
     }
   };
 
+
+
+
+  const getDeviceMetadata = async () => {
+  return {
+    platform: Platform.OS,
+    osName: Device.osName,
+    osVersion: Device.osVersion,
+    osBuildId: Device.osBuildId,
+    deviceName: Device.deviceName,
+    deviceType: Device.deviceType,
+    brand: Device.brand,
+    manufacturer: Device.manufacturer,
+    modelName: Device.modelName,
+    modelId: Device.modelId,
+    deviceYearClass: Device.deviceYearClass,
+
+    appName: Application.applicationName,
+    appVersion: Application.nativeApplicationVersion,
+    appBuildNumber: Application.nativeBuildVersion,
+    applicationId: Application.applicationId,
+
+    isDevice: Device.isDevice,
+    appOwnership: Constants?.appOwnership ?? null,
+  };
+};
+
   const createSunkaramettaBooking = async (values) => {
     const response = await commonAPICall(
       CREATESUNKARAMETTABOOKING,
@@ -690,6 +730,9 @@ const SunkaramettaPublicTicketing = () => {
       "post",
       dispatch,
     );
+
+    console.log("payload",values,`${base_url}${CREATESUNKARAMETTABOOKING}`)
+
     if (response.status === 200) return { success: true, data: response.data };
     return {
       success: false,
@@ -780,15 +823,21 @@ const SunkaramettaPublicTicketing = () => {
       const [dd, mm, yyyy] = (bookingData?.visitDate || "").split("-");
       const visitDateAPI = `${yyyy}-${mm}-${dd}`;
 
-      const bookingPayload = {
-        visitDate: visitDateAPI,
-        slotId: Number(bookingData?.slot),
-        email: emailToUse,
-        mobileNumber: mobileToUse,
-        adultCount: Number(bookingData?.adults),
-        childCount: Number(bookingData?.childerns),
-        visitorName: nameToUse,
-      };
+      const deviceMetadata = await getDeviceMetadata();
+
+
+     const bookingPayload = {
+  visitDate: visitDateAPI,
+  slotId: Number(bookingData?.slot),
+  email: emailToUse,
+  mobileNumber: mobileToUse,
+  adultCount: Number(bookingData?.adults),
+  childCount: Number(bookingData?.childerns),
+  visitorName: nameToUse,
+
+  sourceType: JSON.stringify(deviceMetadata),
+
+};
 
       const bookingResult = await createSunkaramettaBooking(bookingPayload);
       if (!bookingResult.success) {
