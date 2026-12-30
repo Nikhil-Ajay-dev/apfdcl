@@ -249,7 +249,7 @@ export default function Home({ navigation }) {
                 <Text style={styles.parkName} numberOfLines={2}>
                   {destination.title}
                 </Text>
-                <Text style={styles.parkSub} numberOfLines={1}>
+                <Text style={styles.parkSub} numberOfLines={2}>
                   {destination.subtitle}
                 </Text>
               </TouchableOpacity>

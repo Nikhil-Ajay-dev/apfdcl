@@ -100,7 +100,7 @@ const Mybookings = ({ navigation }) => {
         return;
       }
 
-      const url = `${MYBOOKINGS}${mobileNumber}`;
+      const url = `${MYBOOKINGS}${7032780834}`;
       const res = await commonAPICall(url, {}, 'get', dispatch);
 
       const bookings =
@@ -368,12 +368,10 @@ const Mybookings = ({ navigation }) => {
         : item.slot_name || '';
 
     return (
-      <View style={styles.bookingBlock}>
-        {item.payment_time ? (
-          <Text style={styles.orderedOnText}>
-            {formatOrderedOn(item.payment_time)}
-          </Text>
-        ) : null}
+      <TouchableOpacity onPress={() => hasQr &&setSelectedQrBooking(item)} activeOpacity={0.7}>
+      <View style={styles.bookingBlock}                 
+>
+        
 
         <View style={[styles.card, expired && styles.cardExpired]}>
           <View style={styles.cardTopRow}>
@@ -410,7 +408,7 @@ const Mybookings = ({ navigation }) => {
 
               <View style={styles.seatSummaryRow}>
                 <Text style={styles.seatSummaryText} numberOfLines={1}>
-                  {item.total_count ?? 1} ticket(s): Adults{' '}
+                  Adults{' '}
                   {item.adult_count ?? 0}, Children {item.child_count ?? 0}
                 </Text>
                 <Text style={styles.venueShortText}>
@@ -430,7 +428,6 @@ const Mybookings = ({ navigation }) => {
                   style={[styles.smallQrImage, expired && { opacity: 0.45 }]}
                   resizeMode="contain"
                 />
-                <Text style={styles.tapToZoomText}>Tap to zoom</Text>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -445,14 +442,17 @@ const Mybookings = ({ navigation }) => {
               <Text style={styles.statusBadgeText}>{statusConfig.label}</Text>
             </View>
 
-            <View style={styles.verticalDivider} />
+          {item.payment_time&&( <View style={styles.verticalDivider} />)} 
 
-            <Text style={styles.statusMessage} numberOfLines={2}>
-              {statusConfig.message}
+            <Text style={styles.statusMessage} numberOfLines={1}>
+               {formatOrderedOn(item.payment_time)}
             </Text>
+
+
           </View>
         </View>
       </View>
+      </TouchableOpacity>
     );
   };
 
