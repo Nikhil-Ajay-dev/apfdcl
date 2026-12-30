@@ -596,9 +596,13 @@ const Mybookings = ({ navigation }) => {
                   {formatVisitDate(selectedQrBooking.visit_date)}
                 </Text>
 
-                <Text style={styles.modalTicketCount}>
+                {/* <Text style={styles.modalTicketCount}>
                   {selectedQrBooking.total_count ?? 1} Ticket(s)
-                </Text>
+                </Text> */}
+
+                <Text style={styles.modalDateText}>Adult:{selectedQrBooking?.adult_count}</Text>
+                                <Text style={styles.modalDateText}>Child:{selectedQrBooking?.child_count}</Text>
+
 
                 <Text style={styles.modalBookingId}>
                   BOOKING ID: {selectedQrBooking.booking_number || selectedQrBooking.booking_id}
