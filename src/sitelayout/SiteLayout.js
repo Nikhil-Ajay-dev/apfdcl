@@ -809,7 +809,6 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
     paddingHorizontal: 14,
     paddingTop: Platform.OS === "android" ? 14 : 8,
-    paddingBottom: 12,
     zIndex: 10,
   },
   navHeaderBtn: {

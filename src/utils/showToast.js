@@ -97,7 +97,7 @@ export const showErrorToastBottom = (msg) => {
     },
     style: {
       ...compactToastConfig.style,
-      backgroundColor: '#ef4444',
+      backgroundColor: '#be1111',
     },
     progressStyle: {
       backgroundColor: '#ffffff',

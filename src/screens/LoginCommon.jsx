@@ -679,7 +679,7 @@ const styles = StyleSheet.create({
   },
 
   inputWrapperError: {
-    borderColor: "#ef4444",
+    borderColor: "#be1111",
     backgroundColor: "#fef2f2",
   },
 
@@ -719,7 +719,7 @@ const styles = StyleSheet.create({
   },
 
   errorText: {
-    color: "#ef4444",
+    color: "#be1111",
     marginTop: 6,
     marginLeft: 4,
     fontSize: 12,

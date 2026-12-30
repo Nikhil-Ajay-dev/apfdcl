@@ -444,8 +444,8 @@ const styles = StyleSheet.create({
   },
 
   avatarOuter: {
-    width: 140,
-    height: 140,
+    width: 100,
+    height: 100,
     borderRadius: 70,
     backgroundColor: "#eef2f6",
     alignItems: "center",
