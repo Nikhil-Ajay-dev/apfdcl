@@ -33,6 +33,15 @@
             ]
           }
         }
+      ],
+      "expo-status-bar",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera to scan QR codes.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "android": {
@@ -53,13 +62,9 @@
       ]
     },
     "web": {
-      "favicon": "./assets/apfdcllogo.png"
-    },
-    "extra": {
-      "eas": {
-        "projectId": "15d3a3a2-7afa-4220-b6a0-b091bfc7d0d2"
-      }
-    },
-    "owner": "ashokarigala"
+      "favicon":"./assets/apfdcllogo.png"
+    }
   }
 }
+
+

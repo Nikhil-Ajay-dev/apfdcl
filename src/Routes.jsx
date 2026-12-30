@@ -17,6 +17,7 @@ import Mybookings from "./screens/Mybookings";
 import Contacts from "./screens/Contacts";
 import WebViewScreen from "./screens/WebViewScreen";
 import { hasStoredLogin } from "./utils/checkSession";
+import QRScan from "./screens/QRScan";
 
 const Stack = createNativeStackNavigator();
 
@@ -97,6 +98,16 @@ const Routes = () => {
                     currentScreenName="Contact"
                   >
                     <Contacts {...props} />
+                  </SiteLayout>
+                )}
+              </Stack.Screen>
+              <Stack.Screen name="QRScan">
+                {(props) => (
+                  <SiteLayout
+                    navigation={props.navigation}
+                    currentScreenName="QRScan"
+                  >
+                    <QRScan {...props} />
                   </SiteLayout>
                 )}
               </Stack.Screen>

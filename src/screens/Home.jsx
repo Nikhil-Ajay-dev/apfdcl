@@ -68,8 +68,8 @@ const BOOKING_TABS = [
   { id: "Cottagess", label: "Cottages" },
 ];
 
-const AUTO_SLIDE_INTERVAL = 2000; // 3 seconds
-const RESUME_DELAY = 2000; // resume auto-slide 4s after user interaction
+const AUTO_SLIDE_INTERVAL = 2000;
+const RESUME_DELAY = 2000;
 
 export default function Home({ navigation }) {
   const { officerName, username } = useSelector((state) => state.LoginReducer || {});
@@ -91,6 +91,13 @@ export default function Home({ navigation }) {
       return;
     }
     setSelectedDestination(destination);
+  };
+
+  /* ---------- NAVIGATE TO QR SCANNER ---------- */
+  const handleOpenQRScanner = () => {
+    // Close the modal first, then navigate
+    setSelectedDestination(null);
+    navigation.navigate("QRScan");
   };
 
   const visibleDestinations = activeTab === "parks" ? PARK_DESTINATIONS : [];
@@ -200,6 +207,16 @@ export default function Home({ navigation }) {
           <Text style={styles.sectionTitle}>
             Book a Ticket 
           </Text>
+
+          {/* QUICK ACCESS QR SCAN BUTTON */}
+          <TouchableOpacity
+            style={styles.quickScanBtn}
+            onPress={handleOpenQRScanner}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="qr-code-outline" size={16} color="#fff" />
+            <Text style={styles.quickScanBtnText}>Scan</Text>
+          </TouchableOpacity>
         </View>
 
         {/* PILL TABS */}
@@ -302,7 +319,18 @@ export default function Home({ navigation }) {
             <Text style={styles.modalFootnote}>
               Ticket purchase is not available from this screen yet.
             </Text>
+
+            {/* QR SCAN BUTTON INSIDE MODAL */}
+            <TouchableOpacity
+              style={styles.modalScanBtn}
+              onPress={handleOpenQRScanner}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="qr-code-outline" size={20} color="#fff" />
+              <Text style={styles.modalScanBtnText}>Scan QR Code</Text>
+            </TouchableOpacity>
           </View>
+          <Text></Text>
         </View>
       </Modal>
     </View>
@@ -384,7 +412,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     overflow: "hidden",
     height: 200,
-    width:"100%"
+    width: "100%",
   },
   carouselImage: {
     width: "100%",
@@ -450,6 +478,22 @@ const styles = StyleSheet.create({
   },
   infoBtn: {
     marginLeft: 6,
+  },
+
+  /* QUICK SCAN BUTTON (header) */
+  quickScanBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#b71c1c",
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    gap: 5,
+  },
+  quickScanBtnText: {
+    color: "#fff",
+    fontSize: 12,
+    fontWeight: "800",
   },
 
   /* UNIFIED PASS CARDS */
@@ -541,7 +585,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-around",
-    // paddingHorizontal: 16,
   },
   parkCard: {
     width: "30%",
@@ -678,5 +721,27 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: "#eef0ed",
+  },
+
+  /* MODAL SCAN BUTTON */
+  modalScanBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#b71c1c",
+    paddingVertical: 13,
+    borderRadius: 12,
+    marginTop: 16,
+    gap: 8,
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+  },
+  modalScanBtnText: {
+    color: "#fff",
+    fontSize: 15,
+    fontWeight: "800",
   },
 });

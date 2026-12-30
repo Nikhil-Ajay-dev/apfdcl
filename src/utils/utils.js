@@ -16,10 +16,14 @@ export const IMG_DOWNLOAD_URL =
 const state = store.getState();
 const accessToken = state.LoginReducer.token;
 
+const STATIC_TOKEN =
+  "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiIwMDgxIiwiaWF0IjoxNzk4NjM0NzMxNTI0LCJyb2xlIjoyLCJyb2xlTmFtZSI6IkVjby1Ub3VyaXNtIFRpY2tldGluZyIsInV1aWQiOiI4NDkxN2E1My1jZGI3LTRkMWEtOTlkMC1kMzFlZGZkYTRhOTYiLCJnZW5lcmF0ZWRUb2tlblVybCI6Imh0dHA6Ly9zd2FwaS5kZXYubmlkaGkuYXBjZnNzLmluL2FwZmRjbC8iLCJleHAiOjE3OTg2MzY1MzF9.FbMupO6iUGNsA6hYonb9kqcmGVRESviURSnsREAsWCULwSef0A9J5atHgc9eJ_9-dCXLwut_iOHqcZzyH1hQzA";
+
 export const myAxios = axios.create({
   baseURL: base_url,
   headers: {
-    // Authorization: accessToken ? `Bearer ${accessToken}` : "",
+    Authorization: `Bearer ${STATIC_TOKEN}`,
+    "Content-Type": "application/json",
   },
 });
 
