@@ -809,7 +809,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
     marginHorizontal: 10,
-    marginBottom: 20,
+    marginBottom: 40,
   },
 
   officialIcon: {
