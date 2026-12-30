@@ -1,15 +1,17 @@
-
 {
   "expo": {
     "name": "APFDCL",
-    "slug": "APFDCL",
+    "slug": "apfdcl",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/apfdcllogo.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "ingov.ap.apfdcl"
+      "bundleIdentifier": "ingov.ap.apfdcl",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "plugins": [
       [
@@ -17,14 +19,18 @@
         {
           "peripheralUsageDescription": "Connect to Bluetooth receipt printers.",
           "alwaysUsageDescription": "Connect to Bluetooth receipt printers.",
-          "protocols": ["ingov.ap.apfdcl"]
+          "protocols": [
+            "ingov.ap.apfdcl"
+          ]
         }
       ],
       [
         "expo-build-properties",
         {
           "android": {
-            "buildArchs": ["arm64-v8a"]
+            "buildArchs": [
+              "arm64-v8a"
+            ]
           }
         }
       ]
@@ -33,15 +39,27 @@
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/apfdcllogo.png",
-        "backgroundImage":"./assets/apfdcllogo.png",
+        "backgroundImage": "./assets/apfdcllogo.png",
         "monochromeImage": "./assets/apfdcllogo.png"
       },
-      "package": "ingov.ap.apfdcl"
+      "package": "ingov.ap.apfdcl",
+      "permissions": [
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.BLUETOOTH_SCAN",
+        "android.permission.BLUETOOTH_ADVERTISE"
+      ]
     },
     "web": {
-      "favicon":"./assets/apfdcllogo.png"
-    }
+      "favicon": "./assets/apfdcllogo.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "15d3a3a2-7afa-4220-b6a0-b091bfc7d0d2"
+      }
+    },
+    "owner": "ashokarigala"
   }
 }
-
-
