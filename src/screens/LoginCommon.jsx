@@ -27,6 +27,7 @@ import {
   SUNKARAMETTAVERIFYOTP,
   myAxios,
   myAxiosLogin,
+  base_url,
 } from "../utils/utils";
 import { login } from "../actions";
 import { showErrorToast, showSuccessToast } from "../utils/showToast";
@@ -143,7 +144,7 @@ const LoginCommon = () => {
     try {
       setCaptchaLoading(true);
       const response = await axios.get(
-        "https://swapi.dev.nidhi.apcfss.in/apfdcl/api/open/generate-captcha"
+        `${base_url}api/open/generate-captcha`
       );
 
       const data = response?.data || {};

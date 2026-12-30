@@ -7,7 +7,7 @@ import { Toast } from "react-native-sprinkle-toast";
 import { Platform, ToastAndroid } from "react-native";
 
 
-export const base_url = "https://swapi.dev.nidhi.apcfss.in/apfdcl/";
+export const base_url = "https://apfdclapi.ap.gov.in/";
 export const IMG_UPLOAD_URL =
   "https://swapi.dev.nidhi.apcfss.in/socialwelfaredms/user-defined-path/file-upload/";
 export const IMG_DOWNLOAD_URL =
