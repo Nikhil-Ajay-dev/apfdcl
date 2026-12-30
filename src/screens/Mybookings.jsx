@@ -13,6 +13,8 @@ import {
   Modal,
   Platform,
   Pressable,
+  Share,
+  Alert,
 } from "react-native";
 import { commonAPICall, MYBOOKINGS } from "../utils/utils";
 import { useDispatch } from "react-redux";
@@ -353,6 +355,54 @@ const Mybookings = ({ navigation }) => {
     };
   };
 
+  /* ============================================================
+     SHARE BOOKING DETAILS
+     ============================================================ */
+  const handleShareBooking = async (booking) => {
+    if (!booking) return;
+    try {
+      const slotTime =
+        booking.slot_start_time && booking.slot_end_time
+          ? `${formatSlotTime(booking.slot_start_time)} - ${formatSlotTime(
+              booking.slot_end_time,
+            )}`
+          : booking.slot_name || "";
+
+      const shareMessage = [
+        "🎟️ *Sunkarametta Canopy Walk – Booking Ticket*",
+        "",
+        `Booking ID: ${
+          booking.booking_number || booking.booking_id || "—"
+        }`,
+        `Date: ${formatVisitDate(booking.visit_date)}`,
+        slotTime ? `Slot: ${slotTime}` : null,
+        `Adults: ${booking.adult_count ?? 0} | Children: ${
+          booking.child_count ?? 0
+        }`,
+        `Amount: ₹${Number(booking.total_amount || 0).toFixed(0)}`,
+        "",
+        "📍 Sunkarametta Canopy Walk",
+        "🌐 https://apfdcl.ap.gov.in/",
+        "",
+        "Please show this ticket (QR code) at the entry gate.",
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      const result = await Share.share({
+        title: "Sunkarametta Canopy Walk – Booking Ticket",
+        message: shareMessage,
+      });
+
+      if (result?.action === Share.dismissedAction) {
+        // user dismissed; no-op
+      }
+    } catch (err) {
+      console.error("Share error:", err);
+      Alert.alert("Share failed", "Unable to share booking details. Please try again.");
+    }
+  };
+
   const renderBookingCard = ({ item }) => {
     const statusConfig = getStatusConfig(item);
     const qrUri = getQrDataUri(item);
@@ -580,7 +630,7 @@ const Mybookings = ({ navigation }) => {
                   resizeMode="contain"
                 />
 
-                 <Text style={styles.modalBookingId}>
+                <Text style={styles.modalBookingId}>
                   BOOKING ID:{" "}
                   {selectedQrBooking.booking_number ||
                     selectedQrBooking.booking_id}
@@ -599,24 +649,27 @@ const Mybookings = ({ navigation }) => {
                   {formatVisitDate(selectedQrBooking.visit_date)}
                 </Text>
 
-                {/* <Text style={styles.modalTicketCount}>
-                  {selectedQrBooking.total_count ?? 1} Ticket(s)
-                </Text> */}
+                <Text style={styles.modalDateText}>
+                  Adult:{selectedQrBooking?.adult_count} | Child:
+                  {selectedQrBooking?.child_count}
+                </Text>
 
                 <Text style={styles.modalDateText}>
-                  Adult:{selectedQrBooking?.adult_count} |  Child:{selectedQrBooking?.child_count}
+                  Cancellation not available.
                 </Text>
 
-                 <Text style={styles.modalDateText}>
-                 Cancellation not available
-                </Text>
-                 
-               
-
-               
                 <Text style={styles.modalDateText}>
-                https://apfdcl.ap.gov.in/
+                  https://apfdcl.ap.gov.in/
                 </Text>
+
+                {/* ===== SHARE BUTTON ===== */}
+                {/* <TouchableOpacity
+                  style={styles.shareButton}
+                  activeOpacity={0.8}
+                  onPress={() => handleShareBooking(selectedQrBooking)}
+                >
+                  <Text style={styles.shareButtonText}>📤 Share Ticket</Text>
+                </TouchableOpacity> */}
               </>
             ) : null}
           </Pressable>
@@ -664,7 +717,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     paddingHorizontal: 12,
     paddingBottom: 10,
-    // backgroundColor: '#F2F4F7',
     gap: 8,
   },
   tabBtn: {
@@ -697,7 +749,6 @@ const styles = StyleSheet.create({
 
   listContent: { paddingHorizontal: 5, paddingBottom: 40 },
 
-  // ---- Date section header ----
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -921,6 +972,22 @@ const styles = StyleSheet.create({
     color: "#1B2437",
     marginTop: 6,
     textAlign: "center",
+  },
+  /* ===== SHARE BUTTON STYLES ===== */
+  shareButton: {
+    marginTop: 14,
+    backgroundColor: "#2F6FED",
+    paddingVertical: 10,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+  },
+  shareButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "700",
   },
 });
 
