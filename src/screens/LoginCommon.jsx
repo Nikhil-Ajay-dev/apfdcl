@@ -202,12 +202,10 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
     // Persist details to localStorage so SiteLayout + booking can reuse them
 
     try {
-      const response = await myAxiosLogin.post(SENDOTP, payload);
+      const response = await commonAPICall(SENDOTP, payload,"post",dispatch);
 
       if (response.status === 200) {
-        showSuccessToast(
-          `OTP sent to ${payload.mobileNumber} and ${payload.email}`
-        );
+       
 
         setPendingVisitorValues(payload);
         setOtpValues(["", "", "", "", "", ""]);
@@ -508,8 +506,24 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.footerNote}>Government of Andhra Pradesh</Text>
-          </View>
+<View style={styles.officialCard}>
+  <View style={styles.officialIcon}>
+    <Ionicons name="shield-checkmark" size={25} color="#15803D" />
+  </View>
+
+  <View style={styles.officialContent}>
+    <Text style={styles.officialTitle}>
+      Official Mobile App
+    </Text>
+    <Text style={styles.officialSubtitle}>
+      Sunkarametta Wooden Bridge
+    </Text>
+    <Text style={styles.officialWarning}>
+      Beware of fake apps. Download only from official sources.
+    </Text>
+  </View>
+</View>         
+</View>
 
           <View style={styles.bottomSpacing} />
         </ScrollView>
@@ -797,4 +811,72 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
   },
+  footerCard: {
+  marginHorizontal: 20,
+  marginTop: 12,
+  paddingVertical: 9,
+  paddingHorizontal: 12,
+  backgroundColor: '#F8FAFC',
+  borderWidth: 0.6,
+  borderColor: '#E2E8F0',
+  borderRadius: 8,
+  alignItems: 'center',
+},
+
+footerNote: {
+  fontSize: 11,
+  fontWeight: '500',
+  color: '#334155',
+},
+
+footerWarning: {
+  fontSize: 10,
+  color: '#DC6B45',
+  marginTop: 3,
+},
+officialCard: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  backgroundColor: '#F0FDF4',
+  borderWidth: 0.8,
+  borderColor: '#BBF7D0',
+  borderRadius: 10,
+  paddingVertical: 10,
+  paddingHorizontal: 12,
+  marginHorizontal: 20,
+  marginTop: 12,
+},
+
+officialIcon: {
+  width: 38,
+  height: 38,
+  borderRadius: 20,
+  backgroundColor: '#DCFCE7',
+  justifyContent: 'center',
+  alignItems: 'center',
+  marginRight: 10,
+},
+
+officialContent: {
+  flex: 1,
+},
+
+officialTitle: {
+  fontSize: 15,
+  fontWeight: '700',
+  color: '#166534',
+},
+
+officialSubtitle: {
+  fontSize: 12,
+  color: '#334155',
+  marginTop: 2,
+},
+
+officialWarning: {
+  fontSize: 11,
+  color: '#C2410C',
+  marginTop: 4,
+  lineHeight: 13,
+},
 });

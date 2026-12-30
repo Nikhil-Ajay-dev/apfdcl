@@ -1,6 +1,7 @@
 // toast.js - Compact Version with more top gap
 import { Toast } from 'react-native-sprinkle-toast';
 import { Platform, StatusBar, Dimensions } from 'react-native';
+import { showToast } from './utils';
 
 const { width } = Dimensions.get('window');
 
@@ -39,45 +40,11 @@ const compactToastConfig = {
 };
 
 export const showSuccessToast = (msg) => {
-  Toast.show({
-    message: msg,
-    type: 'success',
-    showSprinkles: true,
-    sprinkleStyle: 'stars',
-    position: 'top',
-    topOffset: getTopOffset(),
-    duration: 3000,
-    textStyle: {
-      ...compactToastConfig.textStyle,
-    },
-    style: {
-      ...compactToastConfig.style,
-      backgroundColor: '#10b981',
-    },
-  });
+  showToast(msg);
 };
 
 export const showErrorToast = (msg) => {
-  Toast.show({
-    message: msg,
-    type: 'error',
-    position: 'top',
-    topOffset: getTopOffset(),
-    showProgress: true,
-    duration: 4000,
-    textStyle: {
-      ...compactToastConfig.textStyle,
-    },
-    style: {
-      ...compactToastConfig.style,
-      backgroundColor: '#ef4444',
-    },
-    progressStyle: {
-      backgroundColor: '#ffffff',
-      height: 2,
-      borderRadius: 1,
-    },
-  });
+  showToast(msg);
 };
 
 export const showInfoToast = (msg) => {

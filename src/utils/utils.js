@@ -4,6 +4,8 @@ import { store } from "../reducers/allReducers";
 import { useDispatch } from "react-redux";
 import { hideLoader, hideMessage, showLoader, showMessage } from "../actions";
 import { Toast } from "react-native-sprinkle-toast";
+import { Platform, ToastAndroid } from "react-native";
+
 
 export const base_url = "https://apfdclapi.ap.gov.in/";
 export const IMG_UPLOAD_URL =
@@ -65,12 +67,22 @@ const ToastFunc = (msg, type) => {
   });
 };
 
+
+export const showToast = (msg) => {
+  if (Platform.OS === "android") {
+    ToastAndroid.show(msg, ToastAndroid.SHORT);
+  } else {
+    Alert.alert("", msg);
+  }
+};
+
 export const commonAPICall = async (url, values, get_post, dispatch) => {
   let msg = null;
   let msgType = null;
   let responseStatus = null;
   let response = null;
   let data = null;
+
   dispatch(showLoader("Loading, Please Wait....."));
 
   try {
@@ -86,15 +98,17 @@ export const commonAPICall = async (url, values, get_post, dispatch) => {
       response = await myAxios.get(url, values);
     }
 
-    // console.log("response----..", response.data);
-
     responseStatus = response.status ?? "unknown status";
+
     msg =
-      response.data.message !== undefined && response.data.message !== null
+      response.data.message !== undefined &&
+      response.data.message !== null
         ? response.data.message
         : "Operation completed successfully.";
+
     msgType = "success";
     data = response.data != null ? response.data : null;
+
   } catch (error) {
     msgType = "failure";
 
@@ -105,20 +119,28 @@ export const commonAPICall = async (url, values, get_post, dispatch) => {
           : error.response.data?.message
             ? `${error.response.data.message} (${error.response.data.status})`
             : "An error occurred";
+
       responseStatus = error.response.status;
+
     } else {
       msg = `An unexpected error occurred: ${error.message}`;
       responseStatus = 9999;
     }
   }
 
-  // Show message if needed
+  // Show native toast / alert
   if ((msg || "").trim() !== "") {
-    dispatch(showMessage(msg + " [" + getCurrentTimestamp() + "]", msgType));
-    ToastFunc(msg, msgType);
+    dispatch(
+      showMessage(
+        msg + " [" + getCurrentTimestamp() + "]",
+        msgType
+      )
+    );
+
+    showToast(msg);
   }
 
-  // ALWAYS hide loader before returning
+  // Hide loader
   dispatch(hideLoader());
 
   return { data, status: responseStatus };
