@@ -644,7 +644,7 @@ const styles = StyleSheet.create({
   headerSection: {
     alignItems: "center",
     marginBottom: 24,
-    marginTop: 120,
+    marginTop: 150,
   },
 
   loginLogo: { width: "82%", height: 150, marginBottom: 18 },
