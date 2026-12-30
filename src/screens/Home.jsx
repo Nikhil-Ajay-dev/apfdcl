@@ -16,6 +16,7 @@ import { useSelector } from "react-redux";
 import apfdcllogo from "../../assets/apfdcllogo.png";
 import sunkaraimage from "../../assets/image.png";
 import maredu from "../../assets/maredumilli.png";
+import QRScan from "./QRScan";
 
 const { width } = Dimensions.get("window");
 const SLIDE_WIDTH = width - 25;
@@ -73,10 +74,10 @@ const RESUME_DELAY = 2000;
 
 export default function Home({ navigation }) {
   const { officerName, username } = useSelector((state) => state.LoginReducer || {});
+  const state = useSelector((state) => state.LoginReducer || {});
   const [activeTab, setActiveTab] = useState("parks");
   const [selectedDestination, setSelectedDestination] = useState(null);
   const [activeSlide, setActiveSlide] = useState(0);
-
   const flatListRef = useRef(null);
   const activeSlideRef = useRef(0);
   const autoSlideTimerRef = useRef(null);
@@ -200,7 +201,12 @@ export default function Home({ navigation }) {
         </View>
 
         {/* BOOK A TICKET SECTION */}
-        <View style={styles.sectionHeader}>
+        {state.userId === '0081'?(
+          <QRScan/>
+        ):(
+          <View>
+
+  <View style={styles.sectionHeader}>
           <View style={[styles.sectionIconBox, { backgroundColor: "#ef873d" }]}>
             <Ionicons name="receipt-outline" size={15} color="#fff" />
           </View>
@@ -208,15 +214,6 @@ export default function Home({ navigation }) {
             Book a Ticket 
           </Text>
 
-          {/* QUICK ACCESS QR SCAN BUTTON */}
-          <TouchableOpacity
-            style={styles.quickScanBtn}
-            onPress={handleOpenQRScanner}
-            activeOpacity={0.85}
-          >
-            <Ionicons name="qr-code-outline" size={16} color="#fff" />
-            <Text style={styles.quickScanBtnText}>Scan</Text>
-          </TouchableOpacity>
         </View>
 
         {/* PILL TABS */}
@@ -266,7 +263,7 @@ export default function Home({ navigation }) {
                 <Text style={styles.parkName} numberOfLines={2}>
                   {destination.title}
                 </Text>
-                <Text style={styles.parkSub} numberOfLines={2}>
+                <Text style={styles.parkSub} numberOfLines={1}>
                   {destination.subtitle}
                 </Text>
               </TouchableOpacity>
@@ -281,6 +278,10 @@ export default function Home({ navigation }) {
             </Text>
           </View>
         )}
+          </View>
+        )
+        }
+      
 
         <Text style={styles.footerText}>
           Andhra Pradesh Forest Development Corporation Limited
@@ -417,7 +418,7 @@ const styles = StyleSheet.create({
   carouselImage: {
     width: "100%",
     height: 200,
-  },
+  },  
   carouselOverlay: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: "center",

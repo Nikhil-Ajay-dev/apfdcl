@@ -123,7 +123,7 @@ const SiteLayout = ({
     gender: "",
   });
 
-  const displayName = storedUser.visitorName || "Guest";
+  const displayName = state.userId === '0081'?state?.username:storedUser.visitorName || "Guest";
 
   const [selectedParent, setSelectedParent] = useState(null);
   const [selectedChild, setSelectedChild] = useState(null);
@@ -214,15 +214,41 @@ const SiteLayout = ({
     if (Platform.OS === "android") ToastAndroid.show(msg, ToastAndroid.SHORT);
     else Alert.alert("", msg);
   };
-
-  const handleLogout = async () => {
-    await storageRemove(USER_DETAILS_KEY);
-    showToast("Logged out");
-    if (navigation?.reset) {
-      navigation.reset({ index: 0, routes: [{ name: "Login" }] });
-    } else if (navigation?.navigate) {
-      navigation.navigate("Login");
+const handleLogout = async () => {
+  if(state.userId === '0081'){
+      await myAxios.get(
+        `${LOGOUT_END_POINT}?uuid=${uuid}&roleName=${roleName}&type=USER`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+ 
+      dispatch(logOut());
+      setLogoutVisible(false);
+      // setProfileMenuVisible(false);
+      // setSidebarVisible(false);
+      dispatch(hideModal());
+     
+     await storageRemove(USER_DETAILS_KEY);
+       showToast("Logged out");
+       if (navigation?.reset) {
+         navigation.reset({ index: 0, routes: [{ name: "Login" }] });
+       } else if (navigation?.navigate) {
+         navigation.navigate("Login");
+       }
     }
+    await storageRemove(USER_DETAILS_KEY);
+       showToast("Logged out");
+       if (navigation?.reset) {
+         navigation.reset({ index: 0, routes: [{ name: "Login" }] });
+       } else if (navigation?.navigate) {
+         navigation.navigate("Login");
+       }
+    
+ 
+   
   };
 
   /* ── Hardware back button -> logout popup ── */
@@ -355,12 +381,14 @@ const SiteLayout = ({
     }
   };
 
-  const BOTTOM_TABS = [
-    { id: "Home", label: "Home", icon: "home-outline" },
-    { id: "MyBookings", label: "My Bookings", icon: "ticket-outline" },
-    { id: "Profile", label: "Profile", icon: "person-outline" },
-    { id: "Contact", label: "Contact", icon: "person-circle-outline" },
-  ];
+const BOTTOM_TABS = [
+  { id: "Home", label: "Home", icon: "home-outline" },
+  ...(userId === "0081"
+    ? []
+    : [{ id: "MyBookings", label: "My Bookings", icon: "ticket-outline" }]),
+  { id: "Profile", label: "Profile", icon: "person-outline" },
+  { id: "Contact", label: "Contact", icon: "person-circle-outline" },
+];
 
   const isChildSelected = !!selectedChild;
   const isParentSelected = !!selectedParent && !selectedChild;

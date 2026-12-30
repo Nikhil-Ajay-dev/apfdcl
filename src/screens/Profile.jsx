@@ -15,6 +15,9 @@ import {
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { FontAwesome as Icon } from "@expo/vector-icons";
+import { useDispatch, useSelector } from "react-redux";
+import { LOGOUT_END_POINT, myAxios } from "../utils/utils";
+import { hideModal, logOut } from "../actions";
 
 /* ============================================================
    LOCAL STORAGE
@@ -82,6 +85,8 @@ const ProfileScreen = ({ navigation, route }) => {
     gender: "",
   });
 
+
+   const state = useSelector((state) => state.LoginReducer || {});
   // Logout modal visibility
   const [logoutVisible, setLogoutVisible] = useState(false);
 
@@ -127,23 +132,45 @@ const ProfileScreen = ({ navigation, route }) => {
   const handleLogout = () => {
     setLogoutVisible(true);
   };
-
+const dispatch = useDispatch();
   // Confirm logout
-  const confirmLogout = async () => {
-    setLogoutVisible(false);
-
-    await storageRemove(USER_DETAILS_KEY);
-
+const confirmLogout = async () => {
+  if(state.userId === '0081'){
+      await myAxios.get(
+        `${LOGOUT_END_POINT}?uuid=${state.uuid}&roleName=${state.roleName}&type=USER`,
+        {
+          headers: {
+            Authorization: `Bearer ${state.token}`,
+          },
+        },
+      );
+ 
+      dispatch(logOut());
+      setLogoutVisible(false);
+      // setProfileMenuVisible(false);
+      // setSidebarVisible(false);
+      dispatch(hideModal());
+      
+    
+await storageRemove(USER_DETAILS_KEY);
     showToast("Logged out");
-
     if (navigation?.reset) {
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "Login" }],
-      });
+      navigation.reset({ index: 0, routes: [{ name: "Login" }] });
     } else if (navigation?.navigate) {
       navigation.navigate("Login");
     }
+   
+    
+  }
+    
+  await storageRemove(USER_DETAILS_KEY);
+    showToast("Logged out");
+    if (navigation?.reset) {
+      navigation.reset({ index: 0, routes: [{ name: "Login" }] });
+    } else if (navigation?.navigate) {
+      navigation.navigate("Login");
+    }
+   
   };
 
   const handleDeleteAccount = () => {
@@ -173,7 +200,7 @@ const ProfileScreen = ({ navigation, route }) => {
     );
   };
 
-  const displayName = user.visitorName?.trim() || "Visitor";
+  const displayName = state.userId === '0081'?state?.username:user.visitorName?.trim() || "Visitor";
 
   return (
     <View style={styles.screen}>
