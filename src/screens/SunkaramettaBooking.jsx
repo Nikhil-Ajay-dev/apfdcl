@@ -2225,7 +2225,7 @@ const styles = StyleSheet.create({
 
   /* HERO */
   heroWrap: {
-    height: 190,
+    height: 150,
     backgroundColor: "#b8d6f0",
     borderRadius: 26,
     overflow: "hidden",
@@ -2245,7 +2245,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingTop: 14,
-    paddingBottom: 6,
+    // paddingBottom: 6,
     backgroundColor: "#fff",
   },
   tabItem: {
@@ -2434,7 +2434,7 @@ const styles = StyleSheet.create({
   },
 
   /* STEP WRAP */
-  stepWrap: { paddingHorizontal: 16, paddingTop: 18 },
+  stepWrap: { paddingHorizontal: 16, paddingTop: 13 },
 
   /* DATE & SLOT ROW */
   dateSlotRow: {
@@ -2703,7 +2703,7 @@ const styles = StyleSheet.create({
   infoRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingVertical: 6,
+    paddingVertical: 1,
     borderBottomWidth: 1,
     borderBottomColor: "#e2e8f0",
   },
