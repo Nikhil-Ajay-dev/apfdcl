@@ -243,7 +243,7 @@ const parseTicketPrices = (ticketPricesRaw, visitDate) => {
 
   const pickPrice = (type) => {
     const candidates = parsed.filter(
-      (p) => String(p?.ticket_type || "").toUpperCase() === type
+      (p) => String(p?.ticket_type || "").toUpperCase() === type,
     );
     if (!candidates.length) return 0;
     const applicable = candidates.filter(isApplicableOnVisitDate);
@@ -287,7 +287,7 @@ const SunkaramettaPublicTicketing = () => {
   const [selectedDate, setSelectedDate] = useState(getInitialSelectedDate);
   const [showCalendar, setShowCalendar] = useState(false);
   const [currentMonth, setCurrentMonth] = useState(
-    new Date(today.getFullYear(), today.getMonth(), 1)
+    new Date(today.getFullYear(), today.getMonth(), 1),
   );
   const [bookingData, setBookingData] = useState(null);
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -362,14 +362,14 @@ const SunkaramettaPublicTicketing = () => {
         atob(base64)
           .split("")
           .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-          .join("")
+          .join(""),
       );
       const parsedData = JSON.parse(decodedString);
       setData(parsedData);
 
       const callbackStatus = String(parsedData?.status || "").toLowerCase();
       const paymentStatus = String(
-        parsedData?.paymentStatus || parsedData?.payment_status || ""
+        parsedData?.paymentStatus || parsedData?.payment_status || "",
       ).toLowerCase();
 
       const isSuccess =
@@ -387,20 +387,20 @@ const SunkaramettaPublicTicketing = () => {
       } else if (isFailure) {
         setModalText(
           parsedData?.message ||
-            "Your payment was not successful. Please verify the payment status before trying again."
+            "Your payment was not successful. Please verify the payment status before trying again.",
         );
         setModalStatus(true);
       } else {
         setModalText(
           parsedData?.message ||
-            "We could not confirm your payment status. Please contact support and quote the order ID."
+            "We could not confirm your payment status. Please contact support and quote the order ID.",
         );
         setModalStatus(true);
       }
     } catch (_error) {
       setData({});
       setModalText(
-        "We could not read the payment response. Please contact support before making another payment."
+        "We could not read the payment response. Please contact support before making another payment.",
       );
       setModalStatus(true);
     }
@@ -425,12 +425,12 @@ const SunkaramettaPublicTicketing = () => {
     const candidate = new Date(
       currentMonth.getFullYear(),
       currentMonth.getMonth(),
-      day
+      day,
     );
     const todayMidnight = new Date(
       today.getFullYear(),
       today.getMonth(),
-      today.getDate()
+      today.getDate(),
     );
     return candidate < todayMidnight;
   };
@@ -439,7 +439,7 @@ const SunkaramettaPublicTicketing = () => {
     const date = new Date(
       currentMonth.getFullYear(),
       currentMonth.getMonth(),
-      day
+      day,
     );
     return date.getDay() === 2;
   };
@@ -453,7 +453,7 @@ const SunkaramettaPublicTicketing = () => {
     if (!str) return null;
     const cleaned = String(str).trim().toUpperCase();
     const m = cleaned.match(
-      /^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?\s*(AM|PM)?$/
+      /^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?\s*(AM|PM)?$/,
     );
     if (!m) return null;
     let h = parseInt(m[1], 10);
@@ -474,7 +474,7 @@ const SunkaramettaPublicTicketing = () => {
       t.hours,
       t.minutes,
       0,
-      0
+      0,
     );
   };
 
@@ -517,7 +517,7 @@ const SunkaramettaPublicTicketing = () => {
         return;
       }
       const selectedSlot = slots.find(
-        (s) => String(s.id) === String(values.slot)
+        (s) => String(s.id) === String(values.slot),
       );
       const adultPrice = Number(selectedSlot?.adultPrice) || 0;
       const childPrice = Number(selectedSlot?.childPrice) || 0;
@@ -550,7 +550,7 @@ const SunkaramettaPublicTicketing = () => {
         `${AVIALBILETICKETS}visitDate=${visitDate}`,
         {},
         "GET",
-        dispatch
+        dispatch,
       );
 
       if (response.status === 200 && response.data) {
@@ -573,7 +573,7 @@ const SunkaramettaPublicTicketing = () => {
         setSlots(mappedSlots);
 
         const firstAvailable = mappedSlots.find(
-          (s) => s.isAvailable && !isPastSlot(s)
+          (s) => s.isAvailable && !isPastSlot(s),
         );
         if (firstAvailable) {
           formik.setFieldValue("slot", String(firstAvailable.id));
@@ -588,7 +588,7 @@ const SunkaramettaPublicTicketing = () => {
       setSlotsLoading(false);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     },
-    [dispatch]
+    [dispatch],
   );
 
   useEffect(() => {
@@ -613,12 +613,12 @@ const SunkaramettaPublicTicketing = () => {
     const next = new Date(
       currentMonth.getFullYear(),
       currentMonth.getMonth() + direction,
-      1
+      1,
     );
     const currentMonthStart = new Date(
       today.getFullYear(),
       today.getMonth(),
-      1
+      1,
     );
     if (next < currentMonthStart) return;
     setCurrentMonth(next);
@@ -673,7 +673,7 @@ const SunkaramettaPublicTicketing = () => {
       } else {
         Alert.alert(
           "",
-          response?.data?.message || "Failed to send OTP. Please try again."
+          response?.data?.message || "Failed to send OTP. Please try again.",
         );
       }
     } catch (err) {
@@ -688,7 +688,7 @@ const SunkaramettaPublicTicketing = () => {
       CREATESUNKARAMETTABOOKING,
       values,
       "post",
-      dispatch
+      dispatch,
     );
     if (response.status === 200) return { success: true, data: response.data };
     return {
@@ -702,7 +702,7 @@ const SunkaramettaPublicTicketing = () => {
       SUNKARAMETTAPAYMENT,
       values,
       "post",
-      dispatch
+      dispatch,
     );
     if (response.status === 200) return { success: true, data: response.data };
     return {
@@ -733,7 +733,7 @@ const SunkaramettaPublicTicketing = () => {
 
     if (!paymentUrl) {
       throw new Error(
-        "Payment link not found in server response. Please contact support."
+        "Payment link not found in server response. Please contact support.",
       );
     }
 
@@ -769,7 +769,7 @@ const SunkaramettaPublicTicketing = () => {
     if (!mobileToUse || !emailToUse) {
       Alert.alert(
         "",
-        "Mobile number and email are required. Please update your profile details."
+        "Mobile number and email are required. Please update your profile details.",
       );
       return;
     }
@@ -794,7 +794,7 @@ const SunkaramettaPublicTicketing = () => {
       if (!bookingResult.success) {
         Alert.alert(
           "",
-          bookingResult.message || "Booking failed. Please try again."
+          bookingResult.message || "Booking failed. Please try again.",
         );
         setIsProcessingPayment(false);
         return;
@@ -816,7 +816,7 @@ const SunkaramettaPublicTicketing = () => {
         Alert.alert(
           "",
           paymentResult.message ||
-            "Payment initiation failed. Please try again."
+            "Payment initiation failed. Please try again.",
         );
         setIsProcessingPayment(false);
         return;
@@ -846,7 +846,7 @@ const SunkaramettaPublicTicketing = () => {
     } catch (err) {
       Alert.alert(
         "",
-        err?.message || "Something went wrong. Please try again."
+        err?.message || "Something went wrong. Please try again.",
       );
     } finally {
       setIsProcessingPayment(false);
@@ -949,10 +949,7 @@ const SunkaramettaPublicTicketing = () => {
         visitorFormik.values.visitorName ||
         "Guest";
       userId =
-        userId ||
-        cached.mobileNumber ||
-        visitorFormik.values.mobile ||
-        "GUEST";
+        userId || cached.mobileNumber || visitorFormik.values.mobile || "GUEST";
     }
 
     try {
@@ -966,7 +963,7 @@ const SunkaramettaPublicTicketing = () => {
           userId,
         },
         "post",
-        dispatch
+        dispatch,
       );
 
       if (response.status === 200) {
@@ -975,9 +972,7 @@ const SunkaramettaPublicTicketing = () => {
         setFbRating("");
         setFbRemarks("");
       } else {
-        showToast(
-          response?.data?.message || "Failed to submit the feedback"
-        );
+        showToast(response?.data?.message || "Failed to submit the feedback");
       }
     } catch (error) {
       console.error("Feedback submission error:", error?.message);
@@ -1210,7 +1205,7 @@ const SunkaramettaPublicTicketing = () => {
               <TouchableOpacity
                 onPress={() =>
                   Linking.openURL(
-                    "https://www.google.com/maps/search/?api=1&query=18.271918,82.970919"
+                    "https://www.google.com/maps/search/?api=1&query=18.271918,82.970919",
                   )
                 }
               >
@@ -1222,13 +1217,13 @@ const SunkaramettaPublicTicketing = () => {
           {/* ================= FEEDBACK TAB ================= */}
           {activeTab === "feedback" && (
             <View style={styles.tabContent}>
-              <View style={styles.feedbackHeader}>
+              {/* <View style={styles.feedbackHeader}>
                 <Icon name="comments-o" size={22} color="#fb641b" />
                 <Text style={styles.feedbackHeading}>
                   {" "}
                   Provide feedback to enhance the software experience.
                 </Text>
-              </View>
+              </View> */}
 
               {fbSubmitted ? (
                 <View style={styles.feedbackSuccessCard}>
@@ -1307,13 +1302,12 @@ const SunkaramettaPublicTicketing = () => {
                   <TouchableOpacity
                     style={[
                       styles.feedbackSubmitBtn,
-                      (fbSubmitting || !fbRating || !fbRemarks.trim()) &&
-                        { opacity: 0.6 },
+                      (fbSubmitting || !fbRating || !fbRemarks.trim()) && {
+                        opacity: 0.6,
+                      },
                     ]}
                     onPress={submitFeedback}
-                    disabled={
-                      fbSubmitting || !fbRating || !fbRemarks.trim()
-                    }
+                    disabled={fbSubmitting || !fbRating || !fbRemarks.trim()}
                     activeOpacity={0.9}
                   >
                     {fbSubmitting ? (
@@ -1335,10 +1329,7 @@ const SunkaramettaPublicTicketing = () => {
                       onPress={() => Linking.openURL("tel:+919390538593")}
                     >
                       <Icon name="phone" size={13} color="#0d7a63" />
-                      <Text style={styles.feedbackHelpText}>
-                        {" "}
-                        Call Support
-                      </Text>
+                      <Text style={styles.feedbackHelpText}> Call Support</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -1399,7 +1390,7 @@ const SunkaramettaPublicTicketing = () => {
                             selectedValue={values.slot}
                             onValueChange={(itemValue) => {
                               const selected = slots.find(
-                                (slot) => String(slot.id) === itemValue
+                                (slot) => String(slot.id) === itemValue,
                               );
 
                               if (
@@ -1427,8 +1418,8 @@ const SunkaramettaPublicTicketing = () => {
                                     !slot.isAvailable
                                       ? "Sold Out"
                                       : pastSlot
-                                      ? "Booking Closed"
-                                      : `${slot.available} Tickets Available`
+                                        ? "Booking Closed"
+                                        : `${slot.available} Tickets Available`
                                   }`}
                                   value={String(slot.id)}
                                   enabled={!isDisabled}
@@ -1451,11 +1442,7 @@ const SunkaramettaPublicTicketing = () => {
                     <View style={styles.calendarBox}>
                       <View style={styles.calendarHeader}>
                         <TouchableOpacity onPress={() => changeMonth(-1)}>
-                          <Icon
-                            name="chevron-left"
-                            size={16}
-                            color="#004d40"
-                          />
+                          <Icon name="chevron-left" size={16} color="#004d40" />
                         </TouchableOpacity>
                         <Text style={styles.calendarTitle}>
                           {currentMonth.toLocaleString("en-US", {
@@ -1478,7 +1465,7 @@ const SunkaramettaPublicTicketing = () => {
                             <Text key={d} style={styles.weekday}>
                               {d}
                             </Text>
-                          )
+                          ),
                         )}
                         {getCalendarDays().map((day, i) => (
                           <View key={i} style={styles.calendarCell}>
@@ -1501,8 +1488,8 @@ const SunkaramettaPublicTicketing = () => {
                                         new Date(
                                           currentMonth.getFullYear(),
                                           currentMonth.getMonth(),
-                                          day
-                                        )
+                                          day,
+                                        ),
                                       );
                                       setShowCalendar(false);
                                     }}
@@ -1609,8 +1596,7 @@ const SunkaramettaPublicTicketing = () => {
                     <Text style={styles.step2Title}>Visitor Details</Text>
 
                     <Text style={styles.label}>
-                      Contact Mobile No.{" "}
-                      <Text style={{ color: "red" }}>*</Text>
+                      Contact Mobile No. <Text style={{ color: "red" }}>*</Text>
                     </Text>
                     <TextInput
                       style={[
@@ -1662,7 +1648,13 @@ const SunkaramettaPublicTicketing = () => {
                         alignItems: "center",
                         marginTop: 12,
                       }}
-                      onPress={() => setTermsAccepted(!termsAccepted)}
+                      onPress={() => {
+                        const next = !termsAccepted;
+                        setTermsAccepted(next);
+                        if (next) {
+                          setShowTermsModal(true);
+                        }
+                      }}
                     >
                       <View
                         style={{
@@ -1681,9 +1673,7 @@ const SunkaramettaPublicTicketing = () => {
                           <Icon name="check" size={12} color="#fff" />
                         )}
                       </View>
-                      <Text
-                        style={{ flex: 1, fontSize: 13, color: "#46536c" }}
-                      >
+                      <Text style={{ flex: 1, fontSize: 13, color: "#46536c" }}>
                         I have read and agree to the{" "}
                         <Text
                           style={{
@@ -1872,8 +1862,15 @@ const SunkaramettaPublicTicketing = () => {
                     Coffee Trail — Sunkarametta Wooden Bridge
                   </Text>
                   , you agree to the following terms and conditions. Please read
-                  them carefully.
+                  them carefully.{"\n"}
+                   <Text style={{color:"red"}}>
+                  Once a booking is confirmed, cancellations, rescheduling, and refunds will not be permitted.
+STRICT ENTRY TIMING : Report within 30 minutes of the booked slot time. No entry will be permitted thereafter.
+ 
                 </Text>
+                  
+                </Text>
+               
                 {TERMS_AND_CONDITIONS.map((term, idx) => (
                   <View
                     key={idx}
