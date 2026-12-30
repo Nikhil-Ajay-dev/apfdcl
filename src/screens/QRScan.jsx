@@ -196,6 +196,14 @@ export default function QRScan() {
   };
 
   // ---------------------------------------------------------
+  // CLOSE SCANNER
+  // ---------------------------------------------------------
+  const closeScanner = () => {
+    isProcessingRef.current = false;
+    setScannerActive(false);
+  };
+
+  // ---------------------------------------------------------
   // SCAN NEXT TICKET  →  reopen camera directly
   // ---------------------------------------------------------
   const scanNext = async () => {
@@ -279,6 +287,15 @@ export default function QRScan() {
                 )}
               </View>
             </View>
+
+            {/* Close scanner button */}
+            <TouchableOpacity
+              style={styles.closeScannerBtn}
+              onPress={closeScanner}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="close" size={22} color="#fff" />
+            </TouchableOpacity>
           </View>
         )}
 
@@ -441,6 +458,18 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.9,
     shadowRadius: 6,
     elevation: 6,
+  },
+  closeScannerBtn: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
   },
 
   // RESULT CARD
