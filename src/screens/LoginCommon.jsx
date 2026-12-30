@@ -176,18 +176,6 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
     return valid;
   };
 
-  // const logoutUser = async () => {
-  //   try {
-  //     await myAxios.get(`${LOGOUT_END_POINT}?type=HOMEPAGE`);
-  //   } catch (error) {
-  //     console.log("Logout skipped:", error?.message);
-  //   }
-  // };
-
-  // useEffect(() => {
-  //   logoutUser();
-  // }, []);
-
   // ── Send OTP ──
   const sendOtp = async () => {
     if (!validateForm()) return;
@@ -199,14 +187,10 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
       mobileNumber: mobile.trim(),
     };
 
-    // Persist details to localStorage so SiteLayout + booking can reuse them
-
     try {
-      const response = await commonAPICall(SENDOTP, payload,"post",dispatch);
+      const response = await commonAPICall(SENDOTP, payload, "post", dispatch);
 
       if (response.status === 200) {
-       
-
         setPendingVisitorValues(payload);
         setOtpValues(["", "", "", "", "", ""]);
         setOtpError("");
@@ -291,7 +275,6 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
     setOtpError("");
 
     try {
-      // Booking payload — matches the API contract
       const bookingPayload = {
         visitorName: pendingVisitorValues.visitorName,
         mobileNumber: pendingVisitorValues.mobileNumber,
@@ -307,10 +290,6 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
       if (response.status === 200 || response.status === 201) {
         setShowOtpModal(false);
 
-    // await saveUserDetails(payload);
-
-
-        // Keep the stored details in sync after successful verification
         await saveUserDetails({
           mobileNumber: pendingVisitorValues.mobileNumber,
           email: pendingVisitorValues.email,
@@ -352,10 +331,11 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
       />
       <View style={styles.videoOverlay} />
 
+      {/* ── Main content: form scrolls, official card stays pinned at bottom ── */}
       <KeyboardAvoidingView
         style={styles.flexOne}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 20}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
         enabled
       >
         <ScrollView
@@ -363,6 +343,7 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           bounces={false}
+          automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
         >
           <View style={styles.card}>
             <View style={styles.headerSection}>
@@ -506,34 +487,32 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
               </TouchableOpacity>
             </View>
 
-        
-</View>
-
-          <View style={styles.bottomSpacing} />
-          
+            <View style={styles.bottomSpacing} />
+          </View>
         </ScrollView>
-        <View style={styles.officialCard}>
-  <View style={styles.officialIcon}>
-    <Ionicons name="shield-checkmark" size={25} color="#15803D" />
-  </View>
-
-  <View style={styles.officialContent}>
-    <Text style={styles.officialTitle}>
-     A.P. FOREST DEVELOPMENT CORPORATION LTD Govt of AndhraPradesh 
-    </Text>
-     <Text style={styles.officialTitle}>
-     Official Mobile App(Website:https://apfdcl.ap.gov.in/)
-     </Text>
-    <Text style={styles.officialSubtitle}>
-      Sunkarametta Wooden Bridge
-    </Text>
-    <Text style={styles.officialWarning}>
-      Beware of fake apps. Download only from official sources.
-    </Text>
-  </View>
-</View> 
-        
       </KeyboardAvoidingView>
+
+      {/* ── Official card pinned below, NOT covering the form ── */}
+      <View style={styles.officialCard}>
+        <View style={styles.officialIcon}>
+          <Ionicons name="shield-checkmark" size={25} color="#15803D" />
+        </View>
+
+        <View style={styles.officialContent}>
+          <Text style={styles.officialTitle}>
+            A.P. FOREST DEVELOPMENT CORPORATION LTD Govt of AndhraPradesh
+          </Text>
+          <Text style={styles.officialTitle}>
+            Official Mobile App(Website:https://apfdcl.ap.gov.in/)
+          </Text>
+          <Text style={styles.officialSubtitle}>
+            Sunkarametta Wooden Bridge
+          </Text>
+          <Text style={styles.officialWarning}>
+            Beware of fake apps. Download only from official sources.
+          </Text>
+        </View>
+      </View>
 
       {/* ── OTP MODAL ── */}
       <Modal
@@ -542,63 +521,71 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
         transparent
         onRequestClose={closeOtpModal}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.otpModal}>
-            <TouchableOpacity style={styles.otpClose} onPress={closeOtpModal}>
-              <Text style={{ fontSize: 20, color: "#64748b" }}>✕</Text>
-            </TouchableOpacity>
-            <Text style={styles.otpTitle}>Verify OTP 🔐</Text>
-            <Text style={styles.otpSub}>
-              Enter the 6-digit code sent to {pendingVisitorValues?.mobileNumber}{" "}
-              & {pendingVisitorValues?.email}
-            </Text>
-            <View style={styles.otpRow}>
-              {otpValues.map((digit, idx) => (
-                <TextInput
-                  key={idx}
-                  ref={(el) => (otpRefs.current[idx] = el)}
-                  style={[
-                    styles.otpBox,
-                    otpError && { borderColor: "#dc3545" },
-                  ]}
-                  value={digit}
-                  onChangeText={(v) => handleOtpChange(idx, v)}
-                  onKeyPress={(e) => handleOtpKeyDown(idx, e)}
-                  keyboardType="number-pad"
-                  maxLength={1}
-                />
-              ))}
-            </View>
-            {otpError ? <Text style={styles.otpError}>{otpError}</Text> : null}
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                marginTop: 12,
-              }}
-            >
-              <TouchableOpacity onPress={resendOtp}>
-                <Text style={{ color: "#0d7a63", fontWeight: "600" }}>
-                  Resend OTP
-                </Text>
+        <KeyboardAvoidingView
+          style={styles.flexOne}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.otpModal}>
+              <TouchableOpacity style={styles.otpClose} onPress={closeOtpModal}>
+                <Text style={{ fontSize: 20, color: "#64748b" }}>✕</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={closeOtpModal}>
-                <Text style={{ color: "#64748b" }}>Change Mail</Text>
+              <Text style={styles.otpTitle}>Verify OTP 🔐</Text>
+              <Text style={styles.otpSub}>
+                Enter the 6-digit code sent to{" "}
+                {pendingVisitorValues?.mobileNumber} &{" "}
+                {pendingVisitorValues?.email}
+              </Text>
+              <View style={styles.otpRow}>
+                {otpValues.map((digit, idx) => (
+                  <TextInput
+                    key={idx}
+                    ref={(el) => (otpRefs.current[idx] = el)}
+                    style={[
+                      styles.otpBox,
+                      otpError && { borderColor: "#dc3545" },
+                    ]}
+                    value={digit}
+                    onChangeText={(v) => handleOtpChange(idx, v)}
+                    onKeyPress={(e) => handleOtpKeyDown(idx, e)}
+                    keyboardType="number-pad"
+                    maxLength={1}
+                  />
+                ))}
+              </View>
+              {otpError ? (
+                <Text style={styles.otpError}>{otpError}</Text>
+              ) : null}
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  marginTop: 12,
+                }}
+              >
+                <TouchableOpacity onPress={resendOtp}>
+                  <Text style={{ color: "#0d7a63", fontWeight: "600" }}>
+                    Resend OTP
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={closeOtpModal}>
+                  <Text style={{ color: "#64748b" }}>Change Mail</Text>
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity
+                style={styles.otpVerifyBtn}
+                onPress={verifyOtp}
+                disabled={otpLoading}
+              >
+                {otpLoading ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Text style={styles.otpVerifyText}>Verify & Continue</Text>
+                )}
               </TouchableOpacity>
             </View>
-            <TouchableOpacity
-              style={styles.otpVerifyBtn}
-              onPress={verifyOtp}
-              disabled={otpLoading}
-            >
-              {otpLoading ? (
-                <ActivityIndicator size="small" color="#fff" />
-              ) : (
-                <Text style={styles.otpVerifyText}>Verify & Continue</Text>
-              )}
-            </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -637,6 +624,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 24,
     paddingVertical: 28,
+    paddingBottom: 60, // extra room so form scrolls above keyboard
     position: "relative",
     overflow: "hidden",
   },
@@ -656,7 +644,7 @@ const styles = StyleSheet.create({
   headerSection: {
     alignItems: "center",
     marginBottom: 24,
-    marginTop:150
+    marginTop: 120,
   },
 
   loginLogo: { width: "82%", height: 150, marginBottom: 18 },
@@ -727,15 +715,6 @@ const styles = StyleSheet.create({
   },
 
   bottomSpacing: { height: 20 },
-
-  footerNote: {
-    marginTop: 24,
-    textAlign: "center",
-    fontSize: 11,
-    color: "#9ca3af",
-    letterSpacing: 0.5,
-    fontWeight: "500",
-  },
 
   // ── OTP modal styles ──
   modalOverlay: {
@@ -817,74 +796,52 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
   },
-  footerCard: {
-  marginHorizontal: 20,
-  marginTop: 12,
-  paddingVertical: 9,
-  paddingHorizontal: 12,
-  backgroundColor: '#F8FAFC',
-  borderWidth: 0.6,
-  borderColor: '#E2E8F0',
-  borderRadius: 8,
-  alignItems: 'center',
-},
 
-footerNote: {
-  fontSize: 11,
-  fontWeight: '500',
-  color: '#334155',
-},
+  // ── Official card (now a normal flex child, never overlaps the form) ──
+  officialCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F0FDF4",
+    borderWidth: 0.8,
+    borderColor: "#BBF7D0",
+    paddingVertical: 10,
+    borderRadius: 10,
+    marginHorizontal: 10,
+    marginBottom: 20,
+  },
 
-footerWarning: {
-  fontSize: 10,
-  color: '#DC6B45',
-  marginTop: 3,
-},
-officialCard: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  backgroundColor: '#F0FDF4',
-  borderWidth: 0.8,
-  borderColor: '#BBF7D0',
-  paddingVertical: 10,
-marginBottom:50,
-borderRadius:10,
-position:"fixed",
-  marginHorizontal:10
-  // paddingHorizontal: 12,
-  // marginHorizontal: 20,
-},
+  officialIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 20,
+    backgroundColor: "#DCFCE7",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 10,
+    marginLeft: 10,
+  },
 
-officialIcon: {
-  width: 38,
-  height: 38,
-  borderRadius: 20,
-  backgroundColor: '#DCFCE7',
-  justifyContent: 'center',
-  alignItems: 'center',
-  marginRight: 10,
-},
+  officialContent: {
+    flex: 1,
+    paddingRight: 10,
+  },
 
-officialContent: {
-  flex: 1,
-},
+  officialTitle: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#166534",
+  },
 
-officialTitle: {
-  fontSize: 12,
-  fontWeight: '700',
-  color: '#166534',
-},
+  officialSubtitle: {
+    fontSize: 12,
+    color: "#334155",
+    marginTop: 2,
+  },
 
-officialSubtitle: {
-  fontSize: 12,
-  color: '#334155',
-  marginTop: 2,
-},
-
-officialWarning: {
-  fontSize: 11,
-  color: '#C2410C',
-  marginTop: 4,
-  lineHeight: 13,
-},
+  officialWarning: {
+    fontSize: 11,
+    color: "#C2410C",
+    marginTop: 4,
+    lineHeight: 13,
+  },
 });
