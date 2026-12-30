@@ -102,7 +102,7 @@ const Mybookings = ({ navigation }) => {
         return;
       }
 
-      const url = `${MYBOOKINGS}${7032780834}`;
+      const url = `${MYBOOKINGS}${mobileNumber}`;
       const res = await commonAPICall(url, {}, "get", dispatch);
 
       const bookings =
