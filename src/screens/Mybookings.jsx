@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   View,
   Text,
@@ -13,9 +13,9 @@ import {
   Modal,
   Platform,
   Pressable,
-} from 'react-native';
-import { commonAPICall, MYBOOKINGS } from '../utils/utils';
-import { useDispatch } from 'react-redux';
+} from "react-native";
+import { commonAPICall, MYBOOKINGS } from "../utils/utils";
+import { useDispatch } from "react-redux";
 import sunkaraimage from "../../assets/image.png";
 
 /* ============================================================
@@ -47,9 +47,9 @@ const getUserDetails = async () => {
 };
 
 const TABS = [
-  { key: 'all', label: 'All', symbol: '📋' },
-  { key: 'active', label: 'Active', symbol: '🟢' },
-  { key: 'expired', label: 'Expired', symbol: '⏳' },
+  { key: "all", label: "All", symbol: "📋" },
+  { key: "active", label: "Active", symbol: "🟢" },
+  { key: "expired", label: "Expired", symbol: "⏳" },
 ];
 
 const Mybookings = ({ navigation }) => {
@@ -58,13 +58,13 @@ const Mybookings = ({ navigation }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [selectedQrBooking, setSelectedQrBooking] = useState(null);
-  const [activeTab, setActiveTab] = useState('all');
+  const [activeTab, setActiveTab] = useState("all");
   const dispatch = useDispatch();
 
   const getMobileNumber = useCallback(async () => {
     try {
       const cached = await getUserDetails();
-      if (!cached || typeof cached !== 'object') return null;
+      if (!cached || typeof cached !== "object") return null;
 
       const mobile =
         cached.mobileNumber ||
@@ -96,12 +96,12 @@ const Mybookings = ({ navigation }) => {
 
       if (!mobileNumber) {
         setData([]);
-        setError('Mobile number not found. Please log in again.');
+        setError("Mobile number not found. Please log in again.");
         return;
       }
 
       const url = `${MYBOOKINGS}${7032780834}`;
-      const res = await commonAPICall(url, {}, 'get', dispatch);
+      const res = await commonAPICall(url, {}, "get", dispatch);
 
       const bookings =
         res?.Sunkaramitta_Complete_Booking_Details ||
@@ -111,8 +111,8 @@ const Mybookings = ({ navigation }) => {
 
       setData(Array.isArray(bookings) ? bookings : []);
     } catch (err) {
-      console.error('Error fetching bookings:', err);
-      setError('Failed to load bookings. Please try again.');
+      console.error("Error fetching bookings:", err);
+      setError("Failed to load bookings. Please try again.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -130,21 +130,21 @@ const Mybookings = ({ navigation }) => {
 
   const getQrDataUri = (item) => {
     if (!item?.qrCode) return null;
-    if (item.qrCode.startsWith('data:image')) return item.qrCode;
-    const contentType = item.qrCodeContentType || 'image/png';
+    if (item.qrCode.startsWith("data:image")) return item.qrCode;
+    const contentType = item.qrCodeContentType || "image/png";
     return `data:${contentType};base64,${item.qrCode}`;
   };
 
   const formatVisitDate = (dateStr) => {
-    if (!dateStr) return '—';
+    if (!dateStr) return "—";
     try {
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
-      return d.toLocaleDateString('en-IN', {
-        weekday: 'short',
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
+      return d.toLocaleDateString("en-IN", {
+        weekday: "short",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
       });
     } catch {
       return dateStr;
@@ -153,52 +153,52 @@ const Mybookings = ({ navigation }) => {
 
   // Date key used for grouping (YYYY-MM-DD)
   const getDateKey = (dateStr) => {
-    if (!dateStr) return 'unknown';
+    if (!dateStr) return "unknown";
     try {
       const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return String(dateStr).split('T')[0];
+      if (isNaN(d.getTime())) return String(dateStr).split("T")[0];
       const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
       return `${y}-${m}-${day}`;
     } catch {
-      return String(dateStr).split('T')[0];
+      return String(dateStr).split("T")[0];
     }
   };
 
   const formatSlotTime = (timeStr) => {
-    if (!timeStr) return '';
+    if (!timeStr) return "";
     try {
-      const [h, m] = timeStr.split(':');
+      const [h, m] = timeStr.split(":");
       const hour = parseInt(h, 10);
       if (isNaN(hour)) return timeStr;
-      const ampm = hour >= 12 ? 'PM' : 'AM';
+      const ampm = hour >= 12 ? "PM" : "AM";
       const hr12 = hour % 12 || 12;
-      return `${String(hr12).padStart(2, '0')}:${m} ${ampm}`;
+      return `${String(hr12).padStart(2, "0")}:${m} ${ampm}`;
     } catch {
       return timeStr;
     }
   };
 
   const formatOrderedOn = (dateStr) => {
-    if (!dateStr) return '';
+    if (!dateStr) return "";
     try {
       const d = new Date(dateStr);
       if (isNaN(d.getTime())) return dateStr;
 
-      const day = String(d.getDate()).padStart(2, '0');
-      const month = d.toLocaleString('en-IN', { month: 'short' });
+      const day = String(d.getDate()).padStart(2, "0");
+      const month = d.toLocaleString("en-IN", { month: "short" });
       const year = d.getFullYear();
 
       let hours = d.getHours();
-      const minutes = String(d.getMinutes()).padStart(2, '0');
-      const seconds = String(d.getSeconds()).padStart(2, '0');
-      const ampm = hours >= 12 ? 'PM' : 'AM';
+      const minutes = String(d.getMinutes()).padStart(2, "0");
+      const seconds = String(d.getSeconds()).padStart(2, "0");
+      const ampm = hours >= 12 ? "PM" : "AM";
       hours = hours % 12 || 12;
 
       return `Ordered on: ${day} ${month}, ${year} at ${String(hours).padStart(
         2,
-        '0'
+        "0",
       )}:${minutes}:${seconds} ${ampm}`;
     } catch {
       return dateStr;
@@ -213,14 +213,14 @@ const Mybookings = ({ navigation }) => {
       let endDateTime;
 
       if (item?.slot_end_time) {
-        const datePart = String(visitDate).split('T')[0];
+        const datePart = String(visitDate).split("T")[0];
         endDateTime = new Date(`${datePart}T${item.slot_end_time}`);
         if (isNaN(endDateTime.getTime())) {
-          const [h, m] = String(item.slot_end_time).split(':');
+          const [h, m] = String(item.slot_end_time).split(":");
           endDateTime = new Date(`${datePart}T${h}:${m}:00`);
         }
       } else {
-        const datePart = String(visitDate).split('T')[0];
+        const datePart = String(visitDate).split("T")[0];
         endDateTime = new Date(`${datePart}T23:59:59`);
       }
 
@@ -232,30 +232,29 @@ const Mybookings = ({ navigation }) => {
   }, []);
 
   const categorized = useMemo(() => {
-    const all = data.map((item) => ({ ...item, _expired: isBookingExpired(item) }));
+    const all = data.map((item) => ({
+      ...item,
+      _expired: isBookingExpired(item),
+    }));
 
     const active = all.filter((item) => {
-      const bs = (item.booking_status || '').toUpperCase();
-      const ps = (item.payment_status || '').toUpperCase();
-      const es = (item.entry_status || '').toUpperCase();
+      const bs = (item.booking_status || "").toUpperCase();
+      const ps = (item.payment_status || "").toUpperCase();
+      const es = (item.entry_status || "").toUpperCase();
       const cancelled =
-        bs.includes('CANCEL') ||
-        bs.includes('REFUND') ||
-        ps.includes('REFUND');
+        bs.includes("CANCEL") || bs.includes("REFUND") || ps.includes("REFUND");
       if (cancelled) return false;
-      if (es === 'USED' || es === 'VERIFIED') return false;
+      if (es === "USED" || es === "VERIFIED") return false;
       return !item._expired;
     });
 
     const expired = all.filter((item) => {
-      const bs = (item.booking_status || '').toUpperCase();
-      const ps = (item.payment_status || '').toUpperCase();
-      const es = (item.entry_status || '').toUpperCase();
+      const bs = (item.booking_status || "").toUpperCase();
+      const ps = (item.payment_status || "").toUpperCase();
+      const es = (item.entry_status || "").toUpperCase();
       const cancelled =
-        bs.includes('CANCEL') ||
-        bs.includes('REFUND') ||
-        ps.includes('REFUND');
-      const used = es === 'USED' || es === 'VERIFIED';
+        bs.includes("CANCEL") || bs.includes("REFUND") || ps.includes("REFUND");
+      const used = es === "USED" || es === "VERIFIED";
       return item._expired || cancelled || used;
     });
 
@@ -263,8 +262,8 @@ const Mybookings = ({ navigation }) => {
   }, [data, isBookingExpired]);
 
   const visibleData = useMemo(() => {
-    if (activeTab === 'active') return categorized.active;
-    if (activeTab === 'expired') return categorized.expired;
+    if (activeTab === "active") return categorized.active;
+    if (activeTab === "expired") return categorized.expired;
     return categorized.all;
   }, [activeTab, categorized]);
 
@@ -280,8 +279,8 @@ const Mybookings = ({ navigation }) => {
 
     const sortedKeys = Object.keys(groups).sort((a, b) => {
       // 'unknown' goes to the bottom
-      if (a === 'unknown') return 1;
-      if (b === 'unknown') return -1;
+      if (a === "unknown") return 1;
+      if (b === "unknown") return -1;
       // Latest date first
       return b.localeCompare(a);
     });
@@ -296,8 +295,8 @@ const Mybookings = ({ navigation }) => {
 
       const sample = items[0];
       const title =
-        key === 'unknown'
-          ? 'Unknown Date'
+        key === "unknown"
+          ? "Unknown Date"
           : formatVisitDate(sample?.visit_date);
 
       return { title, data: items };
@@ -305,52 +304,52 @@ const Mybookings = ({ navigation }) => {
   }, [visibleData]);
 
   const getStatusConfig = (item) => {
-    const bookingStatus = (item.booking_status || '').toUpperCase();
-    const paymentStatus = (item.payment_status || '').toUpperCase();
-    const entryStatus = (item.entry_status || '').toUpperCase();
+    const bookingStatus = (item.booking_status || "").toUpperCase();
+    const paymentStatus = (item.payment_status || "").toUpperCase();
+    const entryStatus = (item.entry_status || "").toUpperCase();
 
     if (
-      bookingStatus.includes('CANCEL') ||
-      bookingStatus.includes('REFUND') ||
-      paymentStatus.includes('REFUND')
+      bookingStatus.includes("CANCEL") ||
+      bookingStatus.includes("REFUND") ||
+      paymentStatus.includes("REFUND")
     ) {
       return {
-        label: 'REFUNDED',
-        bg: '#1A8738',
-        message: 'Refund credited to your original payment mode.',
+        label: "REFUNDED",
+        bg: "#1A8738",
+        message: "Refund credited to your original payment mode.",
       };
     }
 
-    if (bookingStatus.includes('TEMPORARY') || paymentStatus === 'PENDING') {
+    if (bookingStatus.includes("TEMPORARY") || paymentStatus === "PENDING") {
       return {
-        label: 'PENDING',
-        bg: '#B76E00',
-        message: 'Payment is pending for this booking.',
+        label: "PENDING",
+        bg: "#B76E00",
+        message: "Payment is pending for this booking.",
       };
     }
 
-    if (entryStatus === 'USED' || entryStatus === 'VERIFIED') {
+    if (entryStatus === "USED" || entryStatus === "VERIFIED") {
       return {
-        label: 'FINISHED',
-        bg: '#6C6C6C',
-        message: 'Hope you enjoyed the Show!',
+        label: "FINISHED",
+        bg: "#6C6C6C",
+        message: "Hope you enjoyed the Show!",
       };
     }
 
-    if (bookingStatus.includes('CONFIRMED') || paymentStatus === 'SUCCESS') {
+    if (bookingStatus.includes("CONFIRMED") || paymentStatus === "SUCCESS") {
       return {
-        label: 'CONFIRMED',
-        bg: '#1A8738',
+        label: "CONFIRMED",
+        bg: "#1A8738",
         message: item.qrCode
-          ? 'Tap QR code to view full ticket.'
-          : 'Hope you enjoy the Show!',
+          ? "Tap QR code to view full ticket."
+          : "Hope you enjoy the Show!",
       };
     }
 
     return {
-      label: bookingStatus || paymentStatus || 'CONFIRMED',
-      bg: '#6C6C6C',
-      message: 'Hope you enjoyed the Show!',
+      label: bookingStatus || paymentStatus || "CONFIRMED",
+      bg: "#6C6C6C",
+      message: "Hope you enjoyed the Show!",
     };
   };
 
@@ -363,95 +362,93 @@ const Mybookings = ({ navigation }) => {
     const slotTime =
       item.slot_start_time && item.slot_end_time
         ? `${formatSlotTime(item.slot_start_time)} - ${formatSlotTime(
-            item.slot_end_time
+            item.slot_end_time,
           )}`
-        : item.slot_name || '';
+        : item.slot_name || "";
 
     return (
-      <TouchableOpacity onPress={() => hasQr &&setSelectedQrBooking(item)} activeOpacity={0.7}>
-      <View style={styles.bookingBlock}                 
->
-        
-
-        <View style={[styles.card, expired && styles.cardExpired]}>
-          <View style={styles.cardTopRow}>
-            <View style={styles.heroWrap}>
-              <Image
-                source={sunkaraimage}
-                style={styles.heroImage}
-                resizeMode="cover"
-              />
-              <View style={styles.heroFade} />
-            </View>
-
-            <View style={styles.detailsColumn}>
-              <View style={styles.titleRow}>
-                <Text style={styles.movieTitle} numberOfLines={1}>
-                  {item.booking_number || `Booking #${item.booking_id}`}
-                </Text>
-                {expired ? (
-                  <Text style={styles.expiredTag}>EXPIRED</Text>
-                ) : null}
-              </View>
-
-              <View>
-                <Text style={styles.venueText} numberOfLines={1}>
-                  {formatVisitDate(item.visit_date)}
-                </Text>
-
-                {slotTime ? (
-                  <Text style={styles.venueText} numberOfLines={1}>
-                    {slotTime}
-                  </Text>
-                ) : null}
-              </View>
-
-              <View style={styles.seatSummaryRow}>
-                <Text style={styles.seatSummaryText} numberOfLines={1}>
-                  Adults{' '}
-                  {item.adult_count ?? 0}, Children {item.child_count ?? 0}
-                </Text>
-                <Text style={styles.venueShortText}>
-                  ₹{Number(item.total_amount || 0).toFixed(0)}
-                </Text>
-              </View>
-            </View>
-
-            {hasQr ? (
-              <TouchableOpacity
-                activeOpacity={0.7}
-                style={styles.smallQrWrapper}
-                onPress={() => setSelectedQrBooking(item)}
-              >
+      <TouchableOpacity
+        onPress={() => hasQr && setSelectedQrBooking(item)}
+        activeOpacity={0.7}
+      >
+        <View style={styles.bookingBlock}>
+          <View style={[styles.card, expired && styles.cardExpired]}>
+            <View style={styles.cardTopRow}>
+              <View style={styles.heroWrap}>
                 <Image
-                  source={{ uri: qrUri }}
-                  style={[styles.smallQrImage, expired && { opacity: 0.45 }]}
-                  resizeMode="contain"
+                  source={sunkaraimage}
+                  style={styles.heroImage}
+                  resizeMode="cover"
                 />
-              </TouchableOpacity>
-            ) : null}
-          </View>
+                <View style={styles.heroFade} />
+              </View>
 
-          <View style={styles.cardBottomRow}>
-            <View
-              style={[
-                styles.statusBadge,
-                { backgroundColor: statusConfig.bg },
-              ]}
-            >
-              <Text style={styles.statusBadgeText}>{statusConfig.label}</Text>
+              <View style={styles.detailsColumn}>
+                <View style={styles.titleRow}>
+                  <Text style={styles.movieTitle} numberOfLines={1}>
+                    {item.booking_number || `Booking #${item.booking_id}`}
+                  </Text>
+                  {expired ? (
+                    <Text style={styles.expiredTag}>EXPIRED</Text>
+                  ) : null}
+                </View>
+
+                <View>
+                  <Text style={styles.venueText} numberOfLines={1}>
+                    {formatVisitDate(item.visit_date)}
+                  </Text>
+
+                  {slotTime ? (
+                    <Text style={styles.venueText} numberOfLines={1}>
+                      {slotTime}
+                    </Text>
+                  ) : null}
+                </View>
+
+                <View style={styles.seatSummaryRow}>
+                  <Text style={styles.seatSummaryText} numberOfLines={1}>
+                    Adults {item.adult_count ?? 0}, Children{" "}
+                    {item.child_count ?? 0}
+                  </Text>
+                  <Text style={styles.venueShortText}>
+                    ₹{Number(item.total_amount || 0).toFixed(0)}
+                  </Text>
+                </View>
+              </View>
+
+              {hasQr ? (
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  style={styles.smallQrWrapper}
+                  onPress={() => setSelectedQrBooking(item)}
+                >
+                  <Image
+                    source={{ uri: qrUri }}
+                    style={[styles.smallQrImage, expired && { opacity: 0.45 }]}
+                    resizeMode="contain"
+                  />
+                </TouchableOpacity>
+              ) : null}
             </View>
 
-          {item.payment_time&&( <View style={styles.verticalDivider} />)} 
+            <View style={styles.cardBottomRow}>
+              <View
+                style={[
+                  styles.statusBadge,
+                  { backgroundColor: statusConfig.bg },
+                ]}
+              >
+                <Text style={styles.statusBadgeText}>{statusConfig.label}</Text>
+              </View>
 
-            <Text style={styles.statusMessage} numberOfLines={1}>
-               {formatOrderedOn(item.payment_time)}
-            </Text>
+              {item.payment_time && <View style={styles.verticalDivider} />}
 
-
+              <Text style={styles.statusMessage} numberOfLines={1}>
+                {formatOrderedOn(item.payment_time)}
+              </Text>
+            </View>
           </View>
         </View>
-      </View>
       </TouchableOpacity>
     );
   };
@@ -474,7 +471,10 @@ const Mybookings = ({ navigation }) => {
         <StatusBar barStyle="dark-content" backgroundColor="#F5F7FB" />
         <View style={styles.center}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={() => fetchBookings()}>
+          <TouchableOpacity
+            style={styles.retryBtn}
+            onPress={() => fetchBookings()}
+          >
             <Text style={styles.retryBtnText}>Retry</Text>
           </TouchableOpacity>
         </View>
@@ -486,17 +486,15 @@ const Mybookings = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#F5F7FB" />
 
-     
-
       <View style={styles.tabBar}>
         {TABS.map((tab) => {
           const isActive = activeTab === tab.key;
           const count =
-            tab.key === 'all'
+            tab.key === "all"
               ? categorized.all.length
-              : tab.key === 'active'
-              ? categorized.active.length
-              : categorized.expired.length;
+              : tab.key === "active"
+                ? categorized.active.length
+                : categorized.expired.length;
           return (
             <TouchableOpacity
               key={tab.key}
@@ -533,7 +531,7 @@ const Mybookings = ({ navigation }) => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={['#2F6FED']}
+            colors={["#2F6FED"]}
             tintColor="#2F6FED"
           />
         }
@@ -566,8 +564,7 @@ const Mybookings = ({ navigation }) => {
               <>
                 <View style={styles.modalHeader}>
                   <Text style={styles.modalTitle}>
-                    {selectedQrBooking.booking_number ||
-                      `Booking #${selectedQrBooking.booking_id}`}
+                    Sunkarametta Canopy Walk
                   </Text>
                   <TouchableOpacity
                     onPress={() => setSelectedQrBooking(null)}
@@ -583,13 +580,19 @@ const Mybookings = ({ navigation }) => {
                   resizeMode="contain"
                 />
 
+                 <Text style={styles.modalBookingId}>
+                  BOOKING ID:{" "}
+                  {selectedQrBooking.booking_number ||
+                    selectedQrBooking.booking_id}
+                </Text>
+
                 <Text style={styles.modalSlotText}>
-                  {selectedQrBooking.slot_name || 'Slot'}
+                  {selectedQrBooking.slot_name || "Slot"}
                   {selectedQrBooking.slot_start_time
                     ? ` (${formatSlotTime(
-                        selectedQrBooking.slot_start_time
+                        selectedQrBooking.slot_start_time,
                       )} - ${formatSlotTime(selectedQrBooking.slot_end_time)})`
-                    : ''}
+                    : ""}
                 </Text>
 
                 <Text style={styles.modalDateText}>
@@ -600,12 +603,19 @@ const Mybookings = ({ navigation }) => {
                   {selectedQrBooking.total_count ?? 1} Ticket(s)
                 </Text> */}
 
-                <Text style={styles.modalDateText}>Adult:{selectedQrBooking?.adult_count}</Text>
-                                <Text style={styles.modalDateText}>Child:{selectedQrBooking?.child_count}</Text>
+                <Text style={styles.modalDateText}>
+                  Adult:{selectedQrBooking?.adult_count} |  Child:{selectedQrBooking?.child_count}
+                </Text>
 
+                 <Text style={styles.modalDateText}>
+                 Cancellation not available
+                </Text>
+                 
+               
 
-                <Text style={styles.modalBookingId}>
-                  BOOKING ID: {selectedQrBooking.booking_number || selectedQrBooking.booking_id}
+               
+                <Text style={styles.modalDateText}>
+                https://apfdcl.ap.gov.in/
                 </Text>
               </>
             ) : null}
@@ -618,30 +628,40 @@ const Mybookings = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  loadingText: { marginTop: 12, fontSize: 15, color: '#556080' },
-  errorText: { fontSize: 15, color: '#C62828', textAlign: 'center', marginBottom: 16 },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+  loadingText: { marginTop: 12, fontSize: 15, color: "#556080" },
+  errorText: {
+    fontSize: 15,
+    color: "#C62828",
+    textAlign: "center",
+    marginBottom: 16,
+  },
   retryBtn: {
-    backgroundColor: '#2F6FED',
+    backgroundColor: "#2F6FED",
     paddingHorizontal: 28,
     paddingVertical: 12,
     borderRadius: 10,
   },
-  retryBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  retryBtnText: { color: "#fff", fontWeight: "700", fontSize: 15 },
   topHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'android' ? 14 : 8,
+    paddingTop: Platform.OS === "android" ? 14 : 8,
     paddingBottom: 10,
-    backgroundColor: '#F2F4F7',
+    backgroundColor: "#F2F4F7",
   },
   backBtn: { marginRight: 12, paddingRight: 6 },
-  backArrow: { fontSize: 30, color: '#1B2437', lineHeight: 32 },
-  title: { fontSize: 20, fontWeight: '700', color: '#1B2437' },
+  backArrow: { fontSize: 30, color: "#1B2437", lineHeight: 32 },
+  title: { fontSize: 20, fontWeight: "700", color: "#1B2437" },
 
   tabBar: {
-    flexDirection: 'row',
+    flexDirection: "row",
     paddingHorizontal: 12,
     paddingBottom: 10,
     // backgroundColor: '#F2F4F7',
@@ -651,16 +671,16 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 9,
     borderRadius: 10,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: "#E2E8F0",
   },
   tabBtnActive: {
-    backgroundColor: '#E53935',
-    borderColor: '#E53935',
-    shadowColor: '#E53935',
+    backgroundColor: "#E53935",
+    borderColor: "#E53935",
+    shadowColor: "#E53935",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
@@ -668,51 +688,51 @@ const styles = StyleSheet.create({
   },
   tabText: {
     fontSize: 12.5,
-    fontWeight: '700',
-    color: '#4A5568',
+    fontWeight: "700",
+    color: "#4A5568",
   },
   tabTextActive: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
   },
 
   listContent: { paddingHorizontal: 5, paddingBottom: 40 },
 
   // ---- Date section header ----
   sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: 8,
     paddingTop: 14,
     paddingBottom: 8,
     marginTop: 4,
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    borderBottomColor: "#E2E8F0",
   },
   sectionHeaderText: {
     fontSize: 14,
-    fontWeight: '800',
-    color: '#1B2437',
+    fontWeight: "800",
+    color: "#1B2437",
   },
   sectionHeaderCount: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#6B7280',
+    fontWeight: "600",
+    color: "#6B7280",
   },
 
   bookingBlock: { marginBottom: 16 },
   orderedOnText: {
     fontSize: 12.5,
-    color: '#4A5568',
-    fontWeight: '500',
+    color: "#4A5568",
+    fontWeight: "500",
     marginBottom: 6,
     marginLeft: 2,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: 10,
-    overflow: 'hidden',
-    shadowColor: '#000',
+    overflow: "hidden",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
     shadowRadius: 4,
@@ -720,48 +740,48 @@ const styles = StyleSheet.create({
   },
   cardExpired: {
     opacity: 0.82,
-    backgroundColor: 'white',
+    backgroundColor: "white",
   },
   cardTopRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     padding: 12,
-    alignItems: 'center',
+    alignItems: "center",
   },
   detailsColumn: { flex: 1, marginLeft: 10 },
   titleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
   },
   movieTitle: {
     fontSize: 14.5,
-    fontWeight: '700',
-    color: '#1B2437',
+    fontWeight: "700",
+    color: "#1B2437",
     flex: 1,
     marginRight: 6,
   },
   expiredTag: {
     fontSize: 9.5,
-    fontWeight: '800',
-    color: '#B91C1C',
-    backgroundColor: '#FEE2E2',
+    fontWeight: "800",
+    color: "#B91C1C",
+    backgroundColor: "#FEE2E2",
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
-    overflow: 'hidden',
+    overflow: "hidden",
     letterSpacing: 0.4,
   },
-  venueText: { fontSize: 12, color: '#6B7280', marginTop: 3 },
+  venueText: { fontSize: 12, color: "#6B7280", marginTop: 3 },
   seatSummaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginTop: 6,
   },
   seatSummaryText: {
     fontSize: 11.5,
-    fontWeight: '700',
-    color: '#1B2437',
+    fontWeight: "700",
+    color: "#1B2437",
     flex: 1,
     marginRight: 6,
   },
@@ -775,89 +795,89 @@ const styles = StyleSheet.create({
   },
   heroFade: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.03)',
+    backgroundColor: "rgba(0,0,0,0.03)",
   },
-  venueShortText: { fontSize: 13, fontWeight: '700', color: '#1B2437' },
+  venueShortText: { fontSize: 13, fontWeight: "700", color: "#1B2437" },
   smallQrWrapper: {
     marginLeft: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   smallQrImage: {
     width: 54,
     height: 54,
     borderRadius: 4,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
   },
   tapToZoomText: {
     fontSize: 9,
-    color: '#2F6FED',
-    fontWeight: '600',
+    color: "#2F6FED",
+    fontWeight: "600",
     marginTop: 2,
   },
   cardBottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 12,
     paddingVertical: 12,
     borderTopWidth: 1,
-    borderTopColor: '#F0F2F5',
+    borderTopColor: "#F0F2F5",
   },
   statusBadge: {
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 6,
     minWidth: 92,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   statusBadgeText: {
     fontSize: 11.5,
-    fontWeight: '800',
-    color: '#FFFFFF',
+    fontWeight: "800",
+    color: "#FFFFFF",
     letterSpacing: 0.4,
   },
   verticalDivider: {
     width: 1,
     height: 26,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: "#E2E8F0",
     marginHorizontal: 12,
   },
   statusMessage: {
     flex: 1,
     fontSize: 12.5,
-    color: '#6B7280',
+    color: "#6B7280",
     lineHeight: 17,
   },
-  footerContainer: { alignItems: 'center', paddingVertical: 24 },
-  noMoreText: { fontSize: 14.5, fontWeight: '500', color: '#6B7280' },
+  footerContainer: { alignItems: "center", paddingVertical: 24 },
+  noMoreText: { fontSize: 14.5, fontWeight: "500", color: "#6B7280" },
 
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(0,0,0,0.55)",
+    justifyContent: "center",
+    alignItems: "center",
     padding: 20,
   },
   modalCard: {
-    width: '100%',
+    width: "100%",
     maxWidth: 340,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: 16,
     padding: 20,
-    alignItems: 'center',
+    alignItems: "center",
   },
   modalHeader: {
-    width: '100%',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    width: "100%",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 12,
   },
   modalTitle: {
     fontSize: 15,
-    fontWeight: '700',
-    color: '#1B2437',
+    fontWeight: "700",
+    color: "#1B2437",
     flex: 1,
     marginRight: 8,
   },
@@ -866,41 +886,41 @@ const styles = StyleSheet.create({
   },
   modalCloseText: {
     fontSize: 18,
-    color: '#6B7280',
-    fontWeight: '700',
+    color: "#6B7280",
+    fontWeight: "700",
   },
   bigQrImage: {
     width: 240,
     height: 240,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     marginVertical: 8,
   },
   modalSlotText: {
     fontSize: 15,
-    fontWeight: '700',
-    color: '#1B2437',
+    fontWeight: "700",
+    color: "#1B2437",
     marginTop: 8,
-    textAlign: 'center',
+    textAlign: "center",
   },
   modalDateText: {
     fontSize: 13,
-    color: '#6B7280',
+    color: "#6B7280",
     marginTop: 4,
-    textAlign: 'center',
+    textAlign: "center",
   },
   modalTicketCount: {
     fontSize: 13,
-    color: '#6B7280',
-    fontWeight: '500',
+    color: "#6B7280",
+    fontWeight: "500",
     marginTop: 6,
-    textAlign: 'center',
+    textAlign: "center",
   },
   modalBookingId: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#1B2437',
+    fontWeight: "700",
+    color: "#1B2437",
     marginTop: 6,
-    textAlign: 'center',
+    textAlign: "center",
   },
 });
 
