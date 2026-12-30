@@ -444,7 +444,7 @@ const BOTTOM_TABS = [
               <View style={styles.topHeaderCopy}>
                 <Text style={styles.hiText}>Hi {displayName}</Text>
                 <Text style={styles.welcomeTitle}>
-                  Andhra Pradesh Development Corporation Limited
+                  Andhra Pradesh Forest Development Corporation Limited
                 </Text>
               </View>
             </View>
