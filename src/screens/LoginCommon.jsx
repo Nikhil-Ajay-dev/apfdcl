@@ -14,6 +14,7 @@ import {
   Dimensions,
   Modal,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Ionicons } from "@expo/vector-icons";
 import { useDispatch } from "react-redux";
@@ -47,6 +48,9 @@ const THEME = {
   textDark: "#1f2937",
   textLight: "#6b7280",
 };
+
+// Unified active green for both User and Department toggles
+const ACTIVE_GREEN = "#008b19";
 
 const USER_DETAILS_KEY = "apfdcl_user_details";
 
@@ -100,9 +104,10 @@ const getUserDetails = async () => {
 const LoginCommon = () => {
   const dispatch = useDispatch();
   const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
 
-  // ── Default to department login ──
-  const [loginType, setLoginType] = useState("department");
+  // ── Default to user login ──
+  const [loginType, setLoginType] = useState("user");
 
   // ═══════════════════════════════════════════════════════════
   // DEPARTMENT LOGIN STATE
@@ -141,11 +146,8 @@ const LoginCommon = () => {
         "https://swapi.dev.nidhi.apcfss.in/apfdcl/api/open/generate-captcha"
       );
 
-      // Log full response so we can adapt to the actual shape
-
       const data = response?.data || {};
 
-      // Support multiple possible field names
       const imageValue =
         data.captcha ||
         data.captchaImage ||
@@ -195,14 +197,12 @@ const LoginCommon = () => {
     try {
       setDeptLoading(true);
 
-      // ⚠️ Captcha value trimmed; keep uppercase/whatever user typed,
-      //    but many APIs are case-insensitive on captcha. Send as-is.
       const payload = {
         username: values.username.trim(),
         password: btoa(values.password),
         deptCaptcha: values.captcha.trim(),
         storedCaptchaId: storedCaptchaId,
-        captchaId: storedCaptchaId, // some APIs expect this name
+        captchaId: storedCaptchaId,
         latitude: null,
         longitude: null,
         loginSource: "mobile",
@@ -218,7 +218,7 @@ const LoginCommon = () => {
       );
 
       if (response.status === 200) {
-        const payload = {
+        const loginPayload = {
           isLoggedIn: true,
           isDefaultPassword: response.data.isDefaultPassword,
           isProfileUpdated: response.data.isProfileUpdated,
@@ -242,7 +242,7 @@ const LoginCommon = () => {
           loginLocation: response.data.location,
         };
 
-        dispatch(login(payload));
+        dispatch(login(loginPayload));
 
         const currentTime = new Date().getHours();
         let welcomeMsg =
@@ -256,7 +256,6 @@ const LoginCommon = () => {
         navigation.navigate("Home");
       }
     } catch (error) {
-      // Always regenerate captcha on failure — old one is now invalid/expired
       await generateCaptcha();
 
       if (error.response) {
@@ -472,6 +471,59 @@ const LoginCommon = () => {
   };
 
   // ═══════════════════════════════════════════════════════════
+  // Shared Toggle Bar
+  // ═══════════════════════════════════════════════════════════
+  const renderToggleBar = () => (
+    <View style={styles.toggleBar}>
+      <TouchableOpacity
+        style={[
+          styles.toggleBtn,
+          loginType === "user" && styles.toggleBtnActive,
+        ]}
+        onPress={() => setLoginType("user")}
+        activeOpacity={0.85}
+      >
+        <Ionicons
+          name="person-outline"
+          size={16}
+          color={loginType === "user" ? "#fff" : "#cbd5e1"}
+        />
+        <Text
+          style={[
+            styles.toggleText,
+            loginType === "user" && styles.toggleTextActive,
+          ]}
+        >
+          User
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[
+          styles.toggleBtn,
+          loginType === "department" && styles.toggleBtnActive,
+        ]}
+        onPress={() => setLoginType("department")}
+        activeOpacity={0.85}
+      >
+        <Ionicons
+          name="business-outline"
+          size={16}
+          color={loginType === "department" ? "#fff" : "#cbd5e1"}
+        />
+        <Text
+          style={[
+            styles.toggleText,
+            loginType === "department" && styles.toggleTextActive,
+          ]}
+        >
+          Department
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  // ═══════════════════════════════════════════════════════════
   // RENDER
   // ═══════════════════════════════════════════════════════════
   return (
@@ -490,16 +542,24 @@ const LoginCommon = () => {
 
         <KeyboardAvoidingView
           style={styles.flexOne}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
           keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
           enabled
         >
           <ScrollView
-            contentContainerStyle={styles.scrollContainer}
+            contentContainerStyle={[
+              styles.scrollContainer,
+              {
+                // Respect top status bar + bottom system nav bar
+                paddingTop: Math.max(insets.top, 12) + 8,
+                paddingBottom: Math.max(insets.bottom, 16) + 40,
+              },
+            ]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             bounces={false}
             automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
+            contentInsetAdjustmentBehavior="automatic"
           >
             {/* ── DEPARTMENT LOGIN FORM ── */}
             {loginType === "department" && (
@@ -512,53 +572,7 @@ const LoginCommon = () => {
                   />
                 </View>
 
-                <View style={styles.toggleBar}>
-                  <TouchableOpacity
-                    style={[
-                      styles.toggleBtn,
-                      loginType === "department" && styles.toggleBtnActiveDept,
-                    ]}
-                    onPress={() => setLoginType("department")}
-                    activeOpacity={0.85}
-                  >
-                    <Ionicons
-                      name="business-outline"
-                      size={16}
-                      color={loginType === "department" ? "#fff" : "#cbd5e1"}
-                    />
-                    <Text
-                      style={[
-                        styles.toggleText,
-                        loginType === "department" && styles.toggleTextActive,
-                      ]}
-                    >
-                      Department
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[
-                      styles.toggleBtn,
-                      loginType === "user" && styles.toggleBtnActiveUser,
-                    ]}
-                    onPress={() => setLoginType("user")}
-                    activeOpacity={0.85}
-                  >
-                    <Ionicons
-                      name="person-outline"
-                      size={16}
-                      color={loginType === "user" ? "#fff" : "#cbd5e1"}
-                    />
-                    <Text
-                      style={[
-                        styles.toggleText,
-                        loginType === "user" && styles.toggleTextActive,
-                      ]}
-                    >
-                      User
-                    </Text>
-                  </TouchableOpacity>
-                </View>
+                {renderToggleBar()}
 
                 <View style={styles.formSection}>
                   {/* Username */}
@@ -756,53 +770,7 @@ const LoginCommon = () => {
                   />
                 </View>
 
-                <View style={styles.toggleBar}>
-                  <TouchableOpacity
-                    style={[
-                      styles.toggleBtn,
-                      loginType === "department" && styles.toggleBtnActiveDept,
-                    ]}
-                    onPress={() => setLoginType("department")}
-                    activeOpacity={0.85}
-                  >
-                    <Ionicons
-                      name="business-outline"
-                      size={16}
-                      color={loginType === "department" ? "#fff" : "#cbd5e1"}
-                    />
-                    <Text
-                      style={[
-                        styles.toggleText,
-                        loginType === "department" && styles.toggleTextActive,
-                      ]}
-                    >
-                      Department
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[
-                      styles.toggleBtn,
-                      loginType === "user" && styles.toggleBtnActiveUser,
-                    ]}
-                    onPress={() => setLoginType("user")}
-                    activeOpacity={0.85}
-                  >
-                    <Ionicons
-                      name="person-outline"
-                      size={16}
-                      color={loginType === "user" ? "#fff" : "#cbd5e1"}
-                    />
-                    <Text
-                      style={[
-                        styles.toggleText,
-                        loginType === "user" && styles.toggleTextActive,
-                      ]}
-                    >
-                      User
-                    </Text>
-                  </TouchableOpacity>
-                </View>
+                {renderToggleBar()}
 
                 <View style={styles.formSection}>
                   {/* Mobile */}
@@ -944,26 +912,27 @@ const LoginCommon = () => {
                 </View>
               </View>
             )}
+
+            {/* Official card — inside ScrollView so it never overlaps */}
+            <View style={styles.officialCard}>
+              <View style={styles.officialContent}>
+                <Text style={styles.officialTitle}>
+                  A.P. FOREST DEVELOPMENT CORPORATION LTD {"\n"}Govt of
+                  AndhraPradesh
+                </Text>
+                <Text style={styles.officialTitle}>
+                  Official Mobile App(Website:https://apfdcl.ap.gov.in/)
+                </Text>
+                <Text style={styles.officialSubtitle}>
+                  Sunkarametta Wooden Bridge
+                </Text>
+                <Text style={styles.officialWarning}>
+                  Beware of fake apps. Download only from official sources.
+                </Text>
+              </View>
+            </View>
           </ScrollView>
         </KeyboardAvoidingView>
-
-        {/* Official card */}
-        <View style={styles.officialCard}>
-          <View style={styles.officialContent}>
-            <Text style={styles.officialTitle}>
-              A.P. FOREST DEVELOPMENT CORPORATION LTD {"\n"}Govt of AndhraPradesh
-            </Text>
-            <Text style={styles.officialTitle}>
-              Official Mobile App(Website:https://apfdcl.ap.gov.in/)
-            </Text>
-            <Text style={styles.officialSubtitle}>
-              Sunkarametta Wooden Bridge
-            </Text>
-            <Text style={styles.officialWarning}>
-              Beware of fake apps. Download only from official sources.
-            </Text>
-          </View>
-        </View>
 
         {/* ── OTP MODAL ── */}
         <Modal
@@ -974,7 +943,8 @@ const LoginCommon = () => {
         >
           <KeyboardAvoidingView
             style={styles.flexOne}
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
           >
             <View style={styles.modalOverlay}>
               <View style={styles.otpModal}>
@@ -1076,8 +1046,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: 24,
-    paddingVertical: 28,
-    paddingBottom: 60,
+    // top/bottom padding set dynamically via insets in JSX
     position: "relative",
     overflow: "hidden",
   },
@@ -1088,7 +1057,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(15, 23, 42, 0.75)",
     borderRadius: 14,
     padding: 4,
-    marginBottom: 20,
+    // Reduced gap between toggle and form
+    marginBottom: 12,
     alignSelf: "center",
     width: "100%",
     maxWidth: 450,
@@ -1100,15 +1070,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 11,
+    paddingVertical: 10,
     borderRadius: 10,
     gap: 6,
   },
-  toggleBtnActiveDept: {
-    backgroundColor: "#1b4332",
-  },
-  toggleBtnActiveUser: {
-    backgroundColor: "#008b19",
+  // Same green for both active states
+  toggleBtnActive: {
+    backgroundColor: ACTIVE_GREEN,
   },
   toggleText: {
     color: "#cbd5e1",
@@ -1125,8 +1093,8 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
     borderRadius: 22,
     paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 20,
+    paddingTop: 6,
+    paddingBottom: 12,
     width: "100%",
     maxWidth: 450,
     alignSelf: "center",
@@ -1135,18 +1103,20 @@ const styles = StyleSheet.create({
 
   headerSection: {
     alignItems: "center",
-    marginBottom: 20,
-    marginTop: 200,
+    // Reduced gap between logo and toggle + reduced top space
+    marginBottom: 10,
+    marginTop: 160,
   },
 
-  loginLogo: { width: "82%", height: 120, marginBottom: 12 },
+  loginLogo: { width: "82%", height: 110, marginBottom: 6 },
 
-  formSection: { marginBottom: 10 },
+  formSection: { marginBottom: 4 },
 
-  fieldBlock: { marginBottom: 5 },
+  // Reduced gap between form fields
+  fieldBlock: { marginBottom: 2 },
 
   inputWrapper: {
-    height: 54,
+    height: 52,
     backgroundColor: "#fff",
     borderRadius: 8,
     paddingHorizontal: 14,
@@ -1158,7 +1128,7 @@ const styles = StyleSheet.create({
 
   captchaInputWrapper: {
     flex: 1.2,
-    height: 54,
+    height: 52,
     backgroundColor: "#fff",
     borderRadius: 8,
     paddingHorizontal: 14,
@@ -1189,7 +1159,7 @@ const styles = StyleSheet.create({
 
   captchaBox: {
     flex: 1,
-    height: 54,
+    height: 52,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "#d1d5db",
@@ -1199,7 +1169,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
 
-  captchaImage: { width: "100%", height: 42 },
+  captchaImage: { width: "100%", height: 40 },
 
   captchaPlaceholderText: {
     color: "#94a3b8",
@@ -1208,8 +1178,8 @@ const styles = StyleSheet.create({
   },
 
   refreshBtn: {
-    width: 54,
-    height: 54,
+    width: 52,
+    height: 52,
     borderRadius: 8,
     backgroundColor: "#fff",
     justifyContent: "center",
@@ -1220,12 +1190,12 @@ const styles = StyleSheet.create({
 
   loginButton: {
     width: "100%",
-    height: 54,
-    backgroundColor: "#008b19",
+    height: 52,
+    backgroundColor: ACTIVE_GREEN,
     borderRadius: 28,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 2,
+    marginTop: 6,
     flexDirection: "row",
     shadowColor: "#006b15",
     shadowOffset: { width: 0, height: 4 },
@@ -1245,7 +1215,7 @@ const styles = StyleSheet.create({
 
   errorText: {
     color: "#be1111",
-    marginTop: 6,
+    marginTop: 4,
     marginLeft: 4,
     fontSize: 12,
     fontWeight: "600",
@@ -1331,7 +1301,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
     marginHorizontal: 10,
-    marginBottom: 40,
+    marginTop: 10,
+    marginBottom: 6,
   },
 
   officialContent: {
