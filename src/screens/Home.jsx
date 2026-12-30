@@ -16,6 +16,13 @@ import { useSelector } from "react-redux";
 import apfdcllogo from "../../assets/apfdcllogo.png";
 import sunkaraimage from "../../assets/image.png";
 import maredu from "../../assets/maredumilli.png";
+import drone from "../../assets/drone.jpeg";
+import drone2 from "../../assets/drone2.jpg";
+import drone3 from "../../assets/drone3.jpg";
+import drone4 from "../../assets/drone4.jpg";
+import drone5 from "../../assets/drone5.jpeg";
+
+
 import QRScan from "./QRScan";
 
 const { width } = Dimensions.get("window");
@@ -62,8 +69,32 @@ const CAROUSEL_SLIDES = [
     image: maredu,
     title: "ECO TOURISM",
   },
+  {
+    id: "slide3",
+    image: drone,
+    title: "ECO TOURISM",
+  },
+  {
+    id: "slide4",
+    image: drone2,
+    title: "ECO TOURISM",
+  },
+  {
+    id: "slide5",
+    image: drone3,
+    title: "ECO TOURISM",
+  },
+  {
+    id: "slide6",
+    image: drone4,
+    title: "ECO TOURISM",
+  },
+  {
+    id: "slide7",
+    image: drone5,
+    title: "ECO TOURISM",
+  },
 ];
-
 const BOOKING_TABS = [
   { id: "parks", label: "Parks & Destinations" },
   { id: "Cottagess", label: "Cottages" },
@@ -412,12 +443,13 @@ const styles = StyleSheet.create({
   carouselSlide: {
     borderRadius: 20,
     overflow: "hidden",
-    height: 200,
+    height: 180,
     width: "100%",
   },
   carouselImage: {
     width: "100%",
-    height: 200,
+    height: "100%",
+    objectFit:"fill"
   },  
   carouselOverlay: {
     ...StyleSheet.absoluteFillObject,
