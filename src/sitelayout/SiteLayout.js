@@ -421,6 +421,15 @@ const SiteLayout = ({
               </View>
             </View>
           ) : showNavButtons ? (
+            <>
+            <View style={styles.topHeader}>
+              <View style={styles.topHeaderCopy}>
+                <Text style={styles.hiText}>Hi {displayName}</Text>
+                <Text style={styles.welcomeTitle}>
+                  Andhra Pradesh Development Corporation Limited
+                </Text>
+              </View>
+            </View>
             <View style={styles.navHeader}>
               <TouchableOpacity
                 style={styles.navHeaderBtn}
@@ -444,6 +453,7 @@ const SiteLayout = ({
                 <Text style={styles.navHeaderBtnText}>Home</Text>
               </TouchableOpacity>
             </View>
+            </>
           ) : null}
 
           {/* PROFILE MENU */}
@@ -723,7 +733,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingTop: Platform.OS === "android" ? 14 : 8,
-    paddingBottom: 14,
+    paddingBottom: -2,
     backgroundColor: "transparent",
     gap: 10,
   },
@@ -743,7 +753,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   welcomeTitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "800",
     color: "#b91c1c",
     marginTop: 2,

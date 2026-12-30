@@ -294,17 +294,16 @@ const ProfileScreen = ({ navigation, route }) => {
           </View>
 
           {/* Logout Button */}
-          <View style={styles.actionCard}>
-            <TouchableOpacity
+           <TouchableOpacity
               style={styles.logoutBtn}
               onPress={handleLogout}
               activeOpacity={0.85}
             >
-              <Icon name="sign-out" size={16} color="#fff" />
-              <Text style={styles.logoutText}>Log Out</Text>
+              
+              <Text style={styles.logoutText}><Icon name="sign-out" size={16} color="#fff" />{" "}Log Out</Text>
             </TouchableOpacity>
-          </View>
         </View>
+        
 
         {/* ================= PERSONAL INFO ================= */}
 
@@ -374,7 +373,7 @@ export default ProfileScreen;
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: "#f4f5f7",
+    // backgroundColor: "#f4f5f7",
   },
 
   /* HEADER */
@@ -622,31 +621,28 @@ const styles = StyleSheet.create({
   /* ACTION CARD */
 
   actionCard: {
-    backgroundColor: "#fff",
+    // backgroundColor: "#fff",
     borderRadius: 14,
     padding: 14,
     marginTop: 18,
     flexDirection: "row",
     justifyContent: "space-between",
     elevation: 2,
-    shadowColor: "#000",
+    // shadowColor: "#000",
     shadowOpacity: 0.06,
     shadowRadius: 8,
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
+    
   },
 
   logoutBtn: {
-    flex: 1,
+    display:"flex",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#1245a8",
     paddingVertical: 13,
     borderRadius: 10,
-    marginRight: 8,
+    alignSelf:"flex"
   },
 
   logoutText: {
@@ -654,6 +650,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     marginLeft: 8,
+    textAlign:"center",
+    width:100
   },
 
   deleteBtn: {

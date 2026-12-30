@@ -506,15 +506,24 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
               </TouchableOpacity>
             </View>
 
-<View style={styles.officialCard}>
+        
+</View>
+
+          <View style={styles.bottomSpacing} />
+          
+        </ScrollView>
+        <View style={styles.officialCard}>
   <View style={styles.officialIcon}>
     <Ionicons name="shield-checkmark" size={25} color="#15803D" />
   </View>
 
   <View style={styles.officialContent}>
     <Text style={styles.officialTitle}>
-      Official Mobile App
+     A.P. FOREST DEVELOPMENT CORPORATION LTD Govt of AndhraPradesh 
     </Text>
+     <Text style={styles.officialTitle}>
+     Official Mobile App(Website:https://apfdcl.ap.gov.in/)
+     </Text>
     <Text style={styles.officialSubtitle}>
       Sunkarametta Wooden Bridge
     </Text>
@@ -522,11 +531,8 @@ const LoginCommon = ({ navigation, onLoginSuccess }) => {
       Beware of fake apps. Download only from official sources.
     </Text>
   </View>
-</View>         
-</View>
-
-          <View style={styles.bottomSpacing} />
-        </ScrollView>
+</View> 
+        
       </KeyboardAvoidingView>
 
       {/* ── OTP MODAL ── */}
@@ -650,7 +656,7 @@ const styles = StyleSheet.create({
   headerSection: {
     alignItems: "center",
     marginBottom: 24,
-    marginTop:120
+    marginTop:150
   },
 
   loginLogo: { width: "82%", height: 150, marginBottom: 18 },
@@ -840,11 +846,13 @@ officialCard: {
   backgroundColor: '#F0FDF4',
   borderWidth: 0.8,
   borderColor: '#BBF7D0',
-  borderRadius: 10,
   paddingVertical: 10,
-  paddingHorizontal: 12,
-  marginHorizontal: 20,
-  marginTop: 12,
+marginBottom:50,
+borderRadius:10,
+position:"fixed",
+  marginHorizontal:10
+  // paddingHorizontal: 12,
+  // marginHorizontal: 20,
 },
 
 officialIcon: {
@@ -862,7 +870,7 @@ officialContent: {
 },
 
 officialTitle: {
-  fontSize: 15,
+  fontSize: 12,
   fontWeight: '700',
   color: '#166534',
 },

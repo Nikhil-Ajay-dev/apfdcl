@@ -195,10 +195,10 @@ export default function Home({ navigation }) {
         {/* BOOK A TICKET SECTION */}
         <View style={styles.sectionHeader}>
           <View style={[styles.sectionIconBox, { backgroundColor: "#ef873d" }]}>
-            <Ionicons name="ticket-outline" size={20} color="#fff" />
+            <Ionicons name="receipt-outline" size={15} color="#fff" />
           </View>
           <Text style={styles.sectionTitle}>
-            Book a Ticket for Individual Facility
+            Book a Ticket 
           </Text>
         </View>
 
@@ -377,11 +377,11 @@ const styles = StyleSheet.create({
 
   /* CAROUSEL */
   carouselWrap: {
-    marginTop: 10,
+    marginTop: 0,
     marginBottom: 10,
   },
   carouselSlide: {
-    borderRadius: 30,
+    borderRadius: 20,
     overflow: "hidden",
     height: 200,
     width:"100%"
@@ -434,8 +434,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sectionIconBox: {
-    width: 34,
-    height: 34,
+    width: 25,
+    height: 25,
     borderRadius: 8,
     backgroundColor: "#ef873d",
     alignItems: "center",
@@ -541,15 +541,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-around",
-    paddingHorizontal: 16,
+    // paddingHorizontal: 16,
   },
   parkCard: {
-    width: "31.5%",
+    width: "30%",
     marginBottom: 14,
     alignItems: "center",
   },
   parkImageWrap: {
-    width: "100%",
+    width: "150%",
     aspectRatio: 1.1,
     borderRadius: 14,
     overflow: "hidden",

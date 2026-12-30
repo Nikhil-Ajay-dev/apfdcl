@@ -613,7 +613,7 @@ const Mybookings = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F2F4F7' },
+  container: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   loadingText: { marginTop: 12, fontSize: 15, color: '#556080' },
   errorText: { fontSize: 15, color: '#C62828', textAlign: 'center', marginBottom: 16 },
@@ -640,7 +640,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingHorizontal: 12,
     paddingBottom: 10,
-    backgroundColor: '#F2F4F7',
+    // backgroundColor: '#F2F4F7',
     gap: 8,
   },
   tabBtn: {

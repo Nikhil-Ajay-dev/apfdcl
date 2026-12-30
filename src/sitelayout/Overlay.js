@@ -1,84 +1,124 @@
-import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Modal, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Modal, StyleSheet, Text, View } from "react-native";
 import { useSelector } from "react-redux";
 
-function Overlay() {
-  const { loading, loadingText } = useSelector((state) => state.LoadingReducer);
-
-  const [userLoading, setUserLoading] = useState("Loading, Please Wait...");
-  const [randomFact, setRandomFact] = useState("");
-
- const facts = [
-  "At Labour Chowk, every sunrise brings hope for work and survival.",
-  "Hands that build cities wait at Labour Chowk for an opportunity.",
-  "Labour Chowk is where struggle meets determination every day.",
-  "Every worker at Labour Chowk carries dreams bigger than their hardships.",
-  "Behind every construction is a worker who once stood at Labour Chowk.",
-  "Labour Chowk is not just a place, it is a symbol of survival.",
-  "Time spent waiting at Labour Chowk decides the day's fate.",
-  "Workers at Labour Chowk don’t seek sympathy, only work.",
-  "Each face at Labour Chowk reflects courage and silent sacrifice.",
-  "Labour Chowk shows the real backbone of a nation.",
-  
-  "లేబర్ చౌక్ వద్ద ప్రతి ఉదయం కొత్త ఆశతో మొదలవుతుంది.",
-  "పని కోసం ఎదురు చూస్తున్న చేతుల్లో ఎన్నో కలలు ఉంటాయి.",
-  "లేబర్ చౌక్ అనేది జీవితం కోసం జరిగే పోరాటం.",
-  "ఇక్కడ ప్రతి కార్మికుడి చెమటలో కుటుంబం ఆశ ఉంటుంది.",
-  "లేబర్ చౌక్ వద్ద సమయం అంటే డబ్బు, ఎదురు చూడటం అంటే నష్టం.",
-  "కష్టపడి పనిచేసే వారికి అవకాశం కోసం వేచిచూసే స్థలం లేబర్ చౌక్.",
-  "ప్రతి రోజు పని దొరుకుతుందా అన్న అనిశ్చితి ఇక్కడ కనిపిస్తుంది.",
-  "లేబర్ చౌక్ అనేది ధైర్యం, సహనం, ఆశల సమాహారం.",
-  "ఇక్కడ జీవితం కోసం ప్రతి క్షణం పోరాటమే.",
-  "లేబర్ చౌక్ వద్ద నిలబడేది కేవలం శరీరం కాదు, ఆశ కూడా."
-];
-
-  const getSecureRandomIndex = (length) => {
-    try {
-      const randomArray = new Uint32Array(1);
-      if (global?.crypto?.getRandomValues) {
-        global.crypto.getRandomValues(randomArray);
-        return randomArray[0] % length;
-      }
-      return Math.floor(Math.random() * length);
-    } catch {
-      return Math.floor(Math.random() * length);
-    }
-  };
+/* ---------- Animated ring spinner (no extra deps) ---------- */
+function SpinnerRing({ size = 72, color = "#8B7CFF" }) {
+  const spin = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    setUserLoading(
+    const loop = Animated.loop(
+      Animated.timing(spin, {
+        toValue: 1,
+        duration: 1000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [spin]);
+
+  const rotate = spin.interpolate({
+    inputRange: [0, 1],
+    outputRange: ["0deg", "360deg"],
+  });
+
+  return (
+    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      <Animated.View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          borderWidth: 4,
+          borderColor: "rgba(255,255,255,0.15)",
+          borderTopColor: color,
+          borderRightColor: color,
+          transform: [{ rotate }],
+        }}
+      />
+      <View
+        style={{
+          position: "absolute",
+          width: size * 0.3,
+          height: size * 0.3,
+          borderRadius: (size * 0.3) / 2,
+          backgroundColor: color,
+          opacity: 0.9,
+        }}
+      />
+    </View>
+  );
+}
+
+function Overlay() {
+  const { loading, loadingText } = useSelector((s) => s.LoadingReducer);
+
+  const [displayText, setDisplayText] = useState("Loading, Please Wait...");
+
+  const fade = useRef(new Animated.Value(0)).current;
+  const scale = useRef(new Animated.Value(0.9)).current;
+  const pulse = useRef(new Animated.Value(1)).current;
+
+  /* Animate in/out */
+  useEffect(() => {
+    if (loading) {
+      Animated.parallel([
+        Animated.timing(fade, {
+          toValue: 1,
+          duration: 220,
+          easing: Easing.out(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.spring(scale, {
+          toValue: 1,
+          friction: 7,
+          tension: 80,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    } else {
+      Animated.parallel([
+        Animated.timing(fade, { toValue: 0, duration: 180, useNativeDriver: true }),
+        Animated.timing(scale, { toValue: 0.94, duration: 180, useNativeDriver: true }),
+      ]).start();
+    }
+  }, [loading, fade, scale]);
+
+  /* Gentle pulse on the text */
+  useEffect(() => {
+    if (!loading) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 0.55, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [loading, pulse]);
+
+  /* Sync loading text */
+  useEffect(() => {
+    setDisplayText(
       typeof loadingText === "string" && loadingText.trim()
         ? loadingText
-        : "Loading, Please Wait...",
+        : "Loading, Please Wait..."
     );
-
-    const randomIndex = getSecureRandomIndex(facts.length);
-    setRandomFact(facts[randomIndex]);
-  }, [loading, loadingText]);
-
-  const isTeluguFact = /[\u0C00-\u0C7F]/.test(randomFact);
+  }, [loadingText]);
 
   if (!loading) return null;
 
-
   return (
-    <Modal visible={loading} transparent animationType="fade">
+    <Modal visible={loading} transparent animationType="none" statusBarTranslucent>
       <View style={styles.overlay}>
-        <View style={styles.loaderContainer}>
-          <ActivityIndicator size="large" color="#ffffff" />
-          <Text style={styles.loadingText}>{userLoading}</Text>
-{/* 
-          {randomFact && (
-            <Text
-              style={[
-                styles.factText,
-                isTeluguFact ? styles.teluguFactText : styles.englishFactText,
-              ]}
-            >
-              {randomFact}
-            </Text>
-          )} */}
-        </View>
+        <Animated.View style={{ alignItems: "center", opacity: fade, transform: [{ scale }] }}>
+          <SpinnerRing size={72} color="green" />
+          <Animated.Text style={[styles.loadingText, { opacity: pulse }]}>
+            {displayText}
+          </Animated.Text>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -89,35 +129,16 @@ export default Overlay;
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: "rgba(6, 8, 20, 0.72)",
     justifyContent: "center",
     alignItems: "center",
   },
-  loaderContainer: {
-    width: "90%",
-    padding: 24,
-    borderRadius: 16,
-    backgroundColor: "rgba(0,0,0,0.8)",
-    alignItems: "center",
-  },
   loadingText: {
-    color: "#fff",
+    color: "#ffffff",
     fontSize: 18,
-    marginTop: 12,
+    marginTop: 20,
     textAlign: "center",
-    fontWeight: "600",
-  },
-  factText: {
-    color: "#fff",
-    marginTop: 18,
-    textAlign: "center",
-  },
-  englishFactText: {
-    fontSize: 18,
-    lineHeight: 28,
-  },
-  teluguFactText: {
-    fontSize: 24,
-    lineHeight: 34,
+    fontWeight: "700",
+    letterSpacing: 0.4,
   },
 });
