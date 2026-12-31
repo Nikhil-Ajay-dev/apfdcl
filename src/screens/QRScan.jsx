@@ -361,6 +361,8 @@ const verifyScanner = async (ticketToken) => {
         )}
 
         {/* RESULT MESSAGE CARD */}
+
+        
         {!loading && hasResult && (
   <View
     style={[
