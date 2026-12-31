@@ -27,7 +27,6 @@ export const myAxios = axios.create({
   },
 });
 
-console.log("teee",accessToken)
 
 export const myAxiosLogin = axios.create({
   baseURL: base_url,

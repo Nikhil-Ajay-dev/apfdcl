@@ -14,6 +14,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { Ionicons } from "@expo/vector-icons";
 
 import {
+  base_url,
   commonAPICall,
   CONTEXT_HEADING,
   myAxios,
@@ -92,6 +93,9 @@ export default function QRScan() {
 
 const state = useSelector((state) => state.LoginReducer || {});
 
+
+
+
 // ---------------------------------------------------------
 // API: VERIFY QR
 // ---------------------------------------------------------
@@ -108,42 +112,49 @@ const verifyScanner = async (ticketToken) => {
   let status = null;
   let data = null;
 
+  console.log("Redux token:", state.token);
+  console.log("API URL:", VERIFYQR);
+
   try {
-    const response = await axios.get(VERIFYQR, {
-      params: {
-        ticketToken,
+    const response = await axios.post(
+      base_url+VERIFYQR,
+      {
+        ticketToken: ticketToken,
       },
-      headers: {
-        Authorization: `Bearer ${state.token}`,
-      },
-    });
+      {
+        headers: {
+          Authorization: `Bearer ${state.token}`,
+          "Content-Type": "application/json",
+        },
+        timeout: 30000,
+      }
+    );
+
+    console.log("API response:", response.data);
 
     if (response.status === 200) {
       status = response.status;
-
-      msg =
-        response.data?.message ??
-        "Operation completed successfully.";
-
+      msg = response.data?.message ?? "Operation completed successfully.";
       type = "success";
       data = response.data ?? null;
     }
   } catch (err) {
     type = "failure";
 
-    if (err.response) {
-      console.log(err);
+    console.log("Error message:", err.message);
+    console.log("Error code:", err.code);
+    console.log("Error response:", err.response?.data);
+    console.log("Error status:", err.response?.status);
+    console.log("Request URL:", err.config?.url);
 
-      msg =
-        err.response.data?.message === ""
-          ? ""
-          : err.response.data?.message
-          ? `${err.response.data.message} (${err.response.data.status})`
-          : "An error occurred";
+    if (err.response) {
+      msg = err.response.data?.message
+        ? `${err.response.data.message} (${err.response.data.status})`
+        : "An error occurred";
 
       status = err.response.status;
     } else {
-      msg = `An unexpected error occurred: ${err.message}`;
+      msg = `Network error: ${err.message}`;
       status = 9999;
     }
   }
@@ -369,14 +380,23 @@ const verifyScanner = async (ticketToken) => {
               </View>
             ) : null}
 
-            {verification?.totalCount != null ? (
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Visitors:</Text>
-                <Text style={styles.infoValue}>
-                  {verification.totalCount}
-                </Text>
-              </View>
-            ) : null}
+            {verification?.adultCount != null && (
+  <View style={styles.infoRow}>
+    <Text style={styles.infoLabel}>Adults:</Text>
+    <Text style={styles.infoValue}>
+      {verification.adultCount}
+    </Text>
+  </View>
+)}
+
+{verification?.childCount != null && (
+  <View style={styles.infoRow}>
+    <Text style={styles.infoLabel}>Children:</Text>
+    <Text style={styles.infoValue}>
+      {verification.childCount}
+    </Text>
+  </View>
+)}
           </View>
         )}
 
@@ -636,6 +656,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
+    marginBottom:20
   },
   scanNextBtnText: {
     color: "#fff",
