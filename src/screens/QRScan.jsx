@@ -19,7 +19,8 @@ import {
   myAxios,
   VERIFYQR,
 } from "../utils/utils";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import axios from "axios";
 
 // ---------- THEME (b71c1c family) ----------
 const PRIMARY = "#b71c1c";
@@ -87,64 +88,80 @@ export default function QRScan() {
     return () => loop.stop();
   }, [scannerActive, frameHeight, scanLineAnim]);
 
-  // ---------------------------------------------------------
-  // API: VERIFY QR
-  // ---------------------------------------------------------
-  const verifyScanner = async (ticketToken) => {
-    setLoading(true);
-    setError("");
-    setMessage("");
-    setMsgType(null);
-    setResponseStatus(null);
-    setVerification(null);
 
-    let msg = null;
-    let type = null;
-    let status = null;
-    let data = null;
 
-    try {
-      const response = await myAxios.post(VERIFYQR, { ticketToken });
+const state = useSelector((state) => state.LoginReducer || {});
 
-      if (response.status === 200) {
-        status = response.status ?? "unknown status";
+// ---------------------------------------------------------
+// API: VERIFY QR
+// ---------------------------------------------------------
+const verifyScanner = async (ticketToken) => {
+  setLoading(true);
+  setError("");
+  setMessage("");
+  setMsgType(null);
+  setResponseStatus(null);
+  setVerification(null);
 
-        msg =
-          response.data.message !== undefined &&
-          response.data.message !== null
-            ? response.data.message
-            : "Operation completed successfully.";
+  let msg = null;
+  let type = null;
+  let status = null;
+  let data = null;
 
-        type = "success";
-        data = response.data != null ? response.data : null;
-      }
-    } catch (err) {
-      type = "failure";
+  try {
+    const response = await axios.get(VERIFYQR, {
+      params: {
+        ticketToken,
+      },
+      headers: {
+        Authorization: `Bearer ${state.token}`,
+      },
+    });
 
-      if (err.response) {
-        console.log(err)
-        msg =
-          err.response.data?.message === ""
-            ? ""
-            : err.response.data?.message
-            ? `${err.response.data.message} (${err.response.data.status})`
-            : "An error occurred";
-        status = err.response.status;
-      } else {
-        msg = `An unexpected error occurred: ${err.message}`;
-        status = 9999;
-      }
+    if (response.status === 200) {
+      status = response.status;
+
+      msg =
+        response.data?.message ??
+        "Operation completed successfully.";
+
+      type = "success";
+      data = response.data ?? null;
+    }
+  } catch (err) {
+    type = "failure";
+
+    if (err.response) {
+      console.log(err);
+
+      msg =
+        err.response.data?.message === ""
+          ? ""
+          : err.response.data?.message
+          ? `${err.response.data.message} (${err.response.data.status})`
+          : "An error occurred";
+
+      status = err.response.status;
+    } else {
+      msg = `An unexpected error occurred: ${err.message}`;
+      status = 9999;
+    }
+  }
+
+  if (isMountedRef.current) {
+    setMessage(msg || "");
+    setMsgType(type);
+    setResponseStatus(status);
+
+    if (data) {
+      setVerification(data);
     }
 
-    if (isMountedRef.current) {
-      setMessage(msg || "");
-      setMsgType(type);
-      setResponseStatus(status);
-      if (data) setVerification(data);
-      setLoading(false);
-    }
-    isProcessingRef.current = false;
-  };
+    setLoading(false);
+  }
+
+  isProcessingRef.current = false;
+};
 
   // ---------------------------------------------------------
   // QR SCAN HANDLER
