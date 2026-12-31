@@ -353,14 +353,7 @@ export default function Home({ navigation }) {
             </Text>
 
             {/* QR SCAN BUTTON INSIDE MODAL */}
-            <TouchableOpacity
-              style={styles.modalScanBtn}
-              onPress={handleOpenQRScanner}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="qr-code-outline" size={20} color="#fff" />
-              <Text style={styles.modalScanBtnText}>Scan QR Code</Text>
-            </TouchableOpacity>
+            
           </View>
           <Text></Text>
         </View>

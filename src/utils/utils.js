@@ -163,8 +163,8 @@ const showNativeMessage = (msg, type) => {
   }
 };
 
-export const CONTEXT_NAME = "Digital Labour Chowk";
-export const CONTEXT_HEADING = "Digital Labour Chowk";
+export const CONTEXT_NAME = "Andhra Pradesh Forest Development Corporation Limited";
+export const CONTEXT_HEADING = "Andhra Pradesh Forest Development Corporation Limited";
 export const BASE_SERVER_URL = "https://forests.ap.gov.in/uploads/";
 export const ACC_YEAR = new Date().getFullYear().toString();
 export const LOGIN_END_POINT = "/api/open/login";
