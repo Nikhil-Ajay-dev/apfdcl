@@ -132,10 +132,15 @@ const verifyScanner = async (ticketToken) => {
 
     console.log("API response:", response.data);
 
-    if (response.status === 200) {
+    if (response.data.status === 'success') {
       status = response.status;
       msg = response.data?.message ?? "Operation completed successfully.";
       type = "success";
+      data = response.data ?? null;
+    }else{
+      status = response.status;
+      msg = response.data?.message ?? "Operation completed successfully.";
+      type = "failure";
       data = response.data ?? null;
     }
   } catch (err) {
