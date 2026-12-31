@@ -274,6 +274,25 @@ const verifyScanner = async (ticketToken) => {
   const isSuccess = msgType === "success";
   const isFailure = msgType === "failure";
 
+
+  const getSlotTime = (slotId) => {
+  const slots = [
+    { slot_id: 1, start_time: "08:00 AM", end_time: "09:30 AM" },
+    { slot_id: 2, start_time: "10:00 AM", end_time: "11:30 AM" },
+    { slot_id: 3, start_time: "12:00 PM", end_time: "01:30 PM" },
+    { slot_id: 4, start_time: "02:00 PM", end_time: "03:30 PM" },
+    { slot_id: 5, start_time: "04:00 PM", end_time: "05:30 PM" },
+  ];
+
+  const slot = slots.find(
+    (item) => item.slot_id === Number(slotId)
+  );
+
+  return slot
+    ? `${slot.start_time} - ${slot.end_time}`
+    : "N/A";
+};
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
@@ -372,6 +391,22 @@ const verifyScanner = async (ticketToken) => {
       {message || (isSuccess ? "Entry allowed" : "Verification failed")}
     </Text>
 
+    {verification?.visitDate ? (
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Visit Date:</Text>
+            <Text style={styles.infoValue}>{verification.visitDate}</Text>
+          </View>
+        ) : null}
+
+        {verification?.slotId != null ? (
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Slot:</Text>
+           <Text style={styles.infoValue}>
+  {getSlotTime(verification.slotId)}
+</Text>
+          </View>
+        ) : null}
+
     {/* ---- Booking info: always show booking number if present ---- */}
     {verification?.bookingNumber ? (
       <View style={styles.infoRow}>
@@ -393,7 +428,9 @@ const verifyScanner = async (ticketToken) => {
         {verification?.slotId != null ? (
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Slot:</Text>
-            <Text style={styles.infoValue}>{verification.slotId}</Text>
+           <Text style={styles.infoValue}>
+  {getSlotTime(verification.slotId)}
+</Text>
           </View>
         ) : null}
 
@@ -551,7 +588,7 @@ const styles = StyleSheet.create({
     width: "100%",
     borderRadius: 16,
     padding: 20,
-    marginBottom: 24,
+    marginBottom: 9,
     alignItems: "center",
     borderLeftWidth: 5,
     elevation: 3,
@@ -569,9 +606,9 @@ const styles = StyleSheet.create({
     borderLeftColor: DANGER,
   },
   resultIconBox: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 34,
+    height: 34,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 12,
@@ -579,7 +616,7 @@ const styles = StyleSheet.create({
   resultIconSuccess: { backgroundColor: SUCCESS },
   resultIconFailure: { backgroundColor: DANGER },
   resultIconText: {
-    fontSize: 34,
+    fontSize: 18,
     fontWeight: "900",
     color: "#fff",
   },
@@ -692,7 +729,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
-    marginBottom:20
   },
   scanNextBtnText: {
     color: "#fff",
