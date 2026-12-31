@@ -343,67 +343,98 @@ const verifyScanner = async (ticketToken) => {
 
         {/* RESULT MESSAGE CARD */}
         {!loading && hasResult && (
-          <View
-            style={[
-              styles.resultCard,
-              isSuccess ? styles.resultSuccess : styles.resultFailure,
-            ]}
-          >
-            <View
-              style={[
-                styles.resultIconBox,
-                isSuccess
-                  ? styles.resultIconSuccess
-                  : styles.resultIconFailure,
-              ]}
-            >
-              <Text style={styles.resultIconText}>
-                {isSuccess ? "✓" : "✕"}
-              </Text>
-            </View>
+  <View
+    style={[
+      styles.resultCard,
+      isSuccess ? styles.resultSuccess : styles.resultFailure,
+    ]}
+  >
+    {/* Icon + Label */}
+    <View
+      style={[
+        styles.resultIconBox,
+        isSuccess ? styles.resultIconSuccess : styles.resultIconFailure,
+      ]}
+    >
+      <Text style={styles.resultIconText}>{isSuccess ? "✓" : "✕"}</Text>
+    </View>
 
-            <Text
-              style={[
-                styles.resultLabel,
-                isSuccess ? styles.labelSuccess : styles.labelFailure,
-              ]}
-            >
-              {isSuccess ? "Verified" : "Not Verified"}
-            </Text>
-
-            <Text style={styles.resultMessage}>
-              {message || (isSuccess ? "Entry allowed" : "Verification failed")}
-            </Text>
-
-            {/* Optional booking info */}
-            {verification?.bookingNumber ? (
-              <View style={styles.infoRow}>
-                <Text style={styles.infoLabel}>Booking No:</Text>
-                <Text style={styles.infoValue}>
-                  {verification.bookingNumber}
-                </Text>
-              </View>
-            ) : null}
-
-            {verification?.adultCount != null && (
-  <View style={styles.infoRow}>
-    <Text style={styles.infoLabel}>Adults:</Text>
-    <Text style={styles.infoValue}>
-      {verification.adultCount}
+    <Text
+      style={[
+        styles.resultLabel,
+        isSuccess ? styles.labelSuccess : styles.labelFailure,
+      ]}
+    >
+      {isSuccess ? "Verified" : "Not Verified"}
     </Text>
-  </View>
-)}
 
-{verification?.childCount != null && (
-  <View style={styles.infoRow}>
-    <Text style={styles.infoLabel}>Children:</Text>
-    <Text style={styles.infoValue}>
-      {verification.childCount}
+    <Text style={styles.resultMessage}>
+      {message || (isSuccess ? "Entry allowed" : "Verification failed")}
     </Text>
-  </View>
-)}
+
+    {/* ---- Booking info: always show booking number if present ---- */}
+    {verification?.bookingNumber ? (
+      <View style={styles.infoRow}>
+        <Text style={styles.infoLabel}>Booking No:</Text>
+        <Text style={styles.infoValue}>{verification.bookingNumber}</Text>
+      </View>
+    ) : null}
+
+    {/* ---- Full details ONLY when ticket is active/valid ---- */}
+    {isSuccess && (
+      <>
+        {verification?.visitDate ? (
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Visit Date:</Text>
+            <Text style={styles.infoValue}>{verification.visitDate}</Text>
+          </View>
+        ) : null}
+
+        {verification?.slotId != null ? (
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Slot:</Text>
+            <Text style={styles.infoValue}>{verification.slotId}</Text>
+          </View>
+        ) : null}
+
+        {verification?.adultCount != null && (
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Adults:</Text>
+            <Text style={styles.infoValue}>{verification.adultCount}</Text>
           </View>
         )}
+
+        {verification?.childCount != null && (
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Children:</Text>
+            <Text style={styles.infoValue}>{verification.childCount}</Text>
+          </View>
+        )}
+
+        {verification?.totalCount != null && (
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Total Visitors:</Text>
+            <Text style={styles.infoValue}>{verification.totalCount}</Text>
+          </View>
+        )}
+
+        {verification?.bookingStatus ? (
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Booking Status:</Text>
+            <Text style={styles.infoValue}>{verification.bookingStatus}</Text>
+          </View>
+        ) : null}
+
+        {verification?.paymentStatus ? (
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Payment:</Text>
+            <Text style={styles.infoValue}>{verification.paymentStatus}</Text>
+          </View>
+        ) : null}
+      </>
+    )}
+  </View>
+)}
 
         {/* ERROR */}
         {error ? (
